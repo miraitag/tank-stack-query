@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TanStack Query para juniors — de 0 a 100</title>
+<style>
+:root{
+  --bg:#0d1117;--bg2:#151b24;--card:#1b2330;--card2:#222c3b;--line:#2d3a4d;
+  --tx:#e6edf3;--mut:#9aa7b8;--dim:#6b7a8f;
+  --red:#ff4d5e;--ora:#ff9f43;--yel:#ffd166;--grn:#2ee59d;--blu:#4dabff;--pur:#b388ff;--cya:#39d0d8;
+  --l1:#2ee59d;--l2:#4dabff;--l3:#ff9f43;--l4:#ff4d5e;--mono:"JetBrains Mono","Fira Code",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.75 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--blu)}
+code{font-family:var(--mono);font-size:.86em;background:#0a0e14;padding:1px 6px;border-radius:6px;color:var(--yel)}
+h2{font-size:1.85rem;line-height:1.25;margin:8px 0 6px}
+h3{font-size:1.2rem;margin:30px 0 8px}
+p{margin:.55em 0 1em}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+/* layout */
+#side{position:fixed;inset:0 auto 0 0;width:290px;background:var(--bg2);border-right:1px solid var(--line);overflow-y:auto;padding:18px 14px 40px;z-index:50;transition:transform .3s}
+#main{margin-left:290px}
+.wrap{max-width:900px;margin:0 auto;padding:0 28px}
+#burger{display:none;position:fixed;top:12px;left:12px;z-index:60;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:8px 12px;font-size:18px}
+@media(max-width:900px){#side{transform:translateX(-100%)}#side.open{transform:none}#main{margin-left:0}#burger{display:block}.wrap{padding:0 16px}}
+.brand{display:flex;gap:10px;align-items:center}
+.logo{width:38px;height:38px;border-radius:10px;background:conic-gradient(from 200deg,var(--red),var(--ora),var(--yel),var(--red));display:grid;place-items:center;font-weight:900;color:#111}
+.brand b{font-size:1.02rem}.brand small{display:block;color:var(--mut);font-size:.74rem;line-height:1.3}
+.prog{margin:14px 4px 6px;font-size:.8rem;color:var(--mut)}
+.bar{height:8px;background:#0a0e14;border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--l1),var(--l2),var(--l3),var(--l4));transition:width .6s}
+.navg{margin-top:14px;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding:0 8px}
+#side a.nl{display:flex;align-items:center;gap:8px;color:var(--mut);text-decoration:none;padding:6px 10px;border-radius:9px;font-size:.88rem;margin:1px 0;line-height:1.4}
+#side a.nl:hover{background:var(--card)}
+#side a.nl.act{background:var(--card2);color:var(--tx)}
+#side a.nl .dot{width:9px;height:9px;border-radius:50%;flex:none;border:2px solid var(--c,var(--dim))}
+#side a.nl.done .dot{background:var(--c,var(--grn))}
+section{padding:60px 0 34px;border-bottom:1px solid var(--line)}
+.lvl{display:inline-flex;gap:6px;align-items:center;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;border:1px solid currentColor}
+.lv0{color:var(--pur)}.lv1{color:var(--l1)}.lv2{color:var(--l2)}.lv3{color:var(--l3)}.lv4{color:var(--l4)}.lvq{color:var(--yel)}
+.lead{font-size:1.1rem;color:var(--mut)}
+/* cajas didácticas */
+.bx{border-radius:12px;padding:12px 16px;margin:16px 0;background:var(--card);border:1px solid var(--line)}
+.bx::before{display:block;font-weight:800;font-size:.8rem;margin-bottom:2px}
+.bx.frase{border-left:5px solid var(--ora);font-size:1.08rem;background:linear-gradient(90deg,rgba(255,159,67,.1),var(--card) 70%)}
+.bx.frase::before{content:"🎯 En una frase";color:var(--ora)}
+.bx.an{border-left:5px solid var(--yel);background:linear-gradient(90deg,rgba(255,209,102,.09),var(--card) 70%)}
+.bx.an::before{content:"💡 Imagínalo así";color:var(--yel)}
+.bx.err{border-left:5px solid var(--red)}
+.bx.err::before{content:"⚠️ Error común de junior";color:var(--red)}
+.bx.ok{border-left:5px solid var(--grn)}
+.bx.ok::before{content:"✅ Buena práctica";color:var(--grn)}
+.bx.info{border-left:5px solid var(--blu)}
+.bx.info::before{content:"ℹ️ Dato útil";color:var(--blu)}
+.bx.res{border:1px solid var(--grn);background:rgba(46,229,157,.05)}
+.bx.res::before{content:"📝 Resumen para llevar";color:var(--grn)}
+.bx.res ul{list-style:none;padding:0;margin:4px 0 0}
+.bx.res li::before{content:"✔ ";color:var(--grn);font-weight:800}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{position:relative;padding:10px 14px 10px 50px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0}
+.steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:10px;width:26px;height:26px;border-radius:50%;background:var(--card2);border:2px solid var(--ora);color:var(--ora);font-weight:800;font-size:.8rem;display:grid;place-items:center}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:.78rem;text-transform:uppercase}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:14px 0}
+.btn{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--blu);transform:translateY(-1px)}
+.btn.p{background:linear-gradient(135deg,var(--red),var(--ora));border:0;color:#111;font-weight:800}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.donebtn{margin-top:24px}
+.donebtn.on{background:var(--grn);color:#111;border-color:var(--grn)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 -1px}
+.tab{padding:7px 14px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--bg2);color:var(--mut);cursor:pointer;font-size:.86rem}
+.tab.on{background:var(--card);color:var(--tx)}
+.tabp{display:none}.tabp.on{display:block}
+.tabbox{border:1px solid var(--line);border-radius:0 12px 12px 12px;background:var(--card);padding:6px 14px}
+/* hero */
+.hero{padding:64px 0 36px}
+.hero h1{font-size:clamp(2rem,5vw,3rem);margin:12px 0 6px;background:linear-gradient(90deg,var(--red),var(--ora),var(--yel));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.15}
+.road{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+@media(max-width:700px){.road{grid-template-columns:1fr 1fr}}
+.rstep{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:12px;text-decoration:none;color:var(--tx);transition:.2s;line-height:1.45}
+.rstep:hover{transform:translateY(-4px)}
+.rstep b{color:var(--c)}.rstep small{display:block;color:var(--mut);margin-top:4px}
+.big-link{display:block;margin-top:12px;padding:16px;border-radius:14px;text-decoration:none;color:var(--tx);border:2px dashed var(--yel);background:rgba(255,209,102,.06)}
+.big-link b{color:var(--yel)}
+/* glosario */
+.gl{perspective:900px;height:170px;cursor:pointer}
+.gl-in{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.gl.flip .gl-in{transform:rotateY(180deg)}
+.gl-f,.gl-b{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;padding:14px;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.gl-f{background:var(--card);text-align:center}
+.gl-f .e{font-size:2rem}.gl-f b{font-size:1.05rem}.gl-f small{color:var(--dim);font-size:.72rem}
+.gl-b{background:var(--card2);transform:rotateY(180deg);font-size:.86rem;line-height:1.5}
+/* juego */
+.game-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;transition:.3s}
+.game-item .t{flex:1;min-width:180px;font-weight:600}
+.game-item.ok{border-color:var(--grn);background:rgba(46,229,157,.07)}
+.game-item.bad{border-color:var(--red);background:rgba(255,77,94,.07)}
+.game-item .why{flex-basis:100%;font-size:.88rem;color:var(--mut);display:none}
+.game-item.ok .why,.game-item.bad .why{display:block}
+/* árbol de decisión */
+.dt{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dq{font-size:1.12rem;font-weight:700;margin:8px 0}
+.dres{display:inline-block;padding:12px 20px;border-radius:14px;border:2px solid var(--c);color:var(--c);font-weight:800;font-size:1.1rem;margin:8px 0}
+.crumbs{font-size:.8rem;color:var(--mut)}
+/* laboratorio */
+.lab{background:linear-gradient(180deg,#18202c,#131922);border:1px solid var(--line);border-radius:16px;padding:16px;margin:20px 0}
+.lab-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{font:700 .76rem var(--mono);padding:4px 10px;border-radius:8px;background:#0a0e14;border:1px solid var(--line)}
+.pill.clock{color:var(--yel);font-size:.95rem}
+.lab-grid{display:grid;grid-template-columns:200px 1fr;gap:14px;margin-top:12px}
+@media(max-width:640px){.lab-grid{grid-template-columns:1fr}}
+.lab-phone{background:#0a0e14;border:3px solid var(--line);border-radius:22px;padding:14px 10px;min-height:190px}
+.lab-state{font:800 1.2rem var(--mono);color:var(--c,var(--dim));margin-bottom:6px}
+.meter{height:12px;background:#0a0e14;border-radius:99px;overflow:hidden;border:1px solid var(--line);margin:3px 0 10px}
+.meter i{display:block;height:100%;transition:width .5s}
+.lab small{color:var(--mut)}
+.lab-what{background:var(--card2);border-radius:12px;padding:12px 14px;margin-top:10px;min-height:60px;font-size:1rem}
+/* mini quiz */
+.mcq{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:18px 0}
+.mcq::before{content:"🤔 Comprueba que entendiste";display:block;font-weight:800;font-size:.8rem;color:var(--pur);margin-bottom:4px}
+.mcq p{font-weight:700;margin:4px 0 8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;background:#0f141c;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:9px 12px;font:inherit;font-size:.95rem;cursor:pointer}
+.opt:hover{border-color:var(--blu)}
+.opt.ok{border-color:var(--grn);background:rgba(46,229,157,.13)}
+.opt.bad{border-color:var(--red);background:rgba(255,77,94,.13)}
+.exp{display:none;margin-top:8px;font-size:.93rem;color:var(--mut)}
+.answered .exp{display:block}
+/* demo optimista */
+.todo{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:9px;margin:6px 0;background:#0f141c}
+.todo.pend{opacity:.6;border-style:dashed;border-color:var(--ora)}
+.todo.fail{animation:shake .45s;border-color:var(--red);background:rgba(255,77,94,.15)}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+input[type=text]{background:#0a0e14;border:1px solid var(--line);color:var(--tx);border-radius:9px;padding:8px 12px;font:inherit;flex:1;min-width:150px}
+.folder{font:13px/1.75 var(--mono);background:#0a0e14;border:1px solid var(--line);border-radius:12px;padding:14px;white-space:pre;overflow-x:auto;color:var(--mut)}
+.folder b{color:var(--ora)}.folder i{color:var(--cya);font-style:normal}.folder u{color:var(--blu);text-decoration:none}
+footer{padding:40px 0;color:var(--dim);font-size:.85rem;text-align:center}
+/* =================== MOTOR COMPARTIDO: animaciones narradas =================== */
+.story{background:linear-gradient(180deg,#18202c,#131922);border:1px solid var(--line);border-radius:16px;padding:16px;margin:20px 0}
+.st-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.st-head b{font-size:1rem}
+.st-meta{display:flex;gap:8px;align-items:center}
+.st-clock{font:700 .8rem var(--mono);color:var(--yel);background:#0a0e14;border:1px solid var(--line);border-radius:8px;padding:3px 9px}
+.st-clock:empty{display:none}
+.st-count{font-size:.78rem;color:var(--mut)}
+.st-stage{position:relative;padding:70px 0 40px}
+.st-actors{display:grid;gap:10px}
+.st-act{position:relative;text-align:center;border:2px solid var(--c);border-radius:14px;padding:10px 4px;background:#0a0e14;transition:opacity .35s,transform .35s,box-shadow .35s,filter .35s;color:var(--c)}
+.st-act .ic{font-size:1.6rem;display:block;line-height:1.25}
+.st-act b{display:block;font-size:.8rem}
+.st-act small{display:block;color:var(--mut);font-size:.66rem}
+.st-act.dim{opacity:.25;filter:grayscale(.85);transform:scale(.95)}
+.st-act.hot{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent),0 0 28px -6px var(--c);transform:translateY(-3px)}
+.st-act.hit{animation:hit .45s ease}
+@keyframes hit{40%{transform:scale(1.1);background:color-mix(in srgb,var(--c) 25%,#0a0e14)}}
+.st-bub{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#fff;color:#111;font:600 .74rem/1.3 system-ui,sans-serif;padding:6px 9px;border-radius:10px;width:max-content;max-width:170px;z-index:4;animation:bubin .35s ease both;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.st-bub::after{content:"";position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff}
+.st-act:first-child .st-bub{left:0;transform:none}.st-act:first-child .st-bub::after{left:22px}
+.st-act:last-child .st-bub{left:auto;right:0;transform:none}.st-act:last-child .st-bub::after{left:auto;right:16px}
+@keyframes bubin{from{opacity:0;margin-bottom:-8px}}
+.st-pk{position:absolute;top:0;left:0;z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:center}
+.st-pk i{width:16px;height:16px;border-radius:50%;background:var(--yel);box-shadow:0 0 16px var(--yel)}
+.st-pk span{font:700 .66rem var(--mono);background:var(--yel);color:#111;padding:1px 6px;border-radius:5px;margin-top:3px;white-space:nowrap}
+.st-pk.back i{background:var(--grn);box-shadow:0 0 16px var(--grn)}.st-pk.back span{background:var(--grn)}
+.st-pk.bad i{background:var(--red);box-shadow:0 0 16px var(--red)}.st-pk.bad span{background:var(--red);color:#fff}
+.st-panels{display:grid;grid-template-columns:1fr 1.25fr;gap:12px}
+@media(max-width:640px){.st-panels{grid-template-columns:1fr}.st-act small{display:none}.st-act .ic{font-size:1.25rem}.st-act b{font-size:.68rem}}
+.st-panel{background:#0a0e14;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:130px}
+.st-panel>small{display:block;color:var(--dim);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.st-row{display:flex;align-items:center;gap:8px;font:12px var(--mono);padding:5px 8px;border:1px solid var(--line);border-radius:8px;margin:4px 0;animation:bubin .3s both}
+.st-row .k{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-row em{font-style:normal;color:var(--mut);font-size:.7rem;margin-left:auto;white-space:nowrap}
+.stb{font:800 .6rem system-ui,sans-serif;padding:2px 7px;border-radius:5px;color:#111;flex:none;text-transform:uppercase}
+.stb.fresh{background:var(--grn)}.stb.stale{background:var(--yel)}.stb.fetching{background:var(--blu)}.stb.pending{background:var(--pur)}.stb.inactive{background:var(--dim)}.stb.error{background:var(--red);color:#fff}.stb.deleted{background:#444;color:#ccc}.stb.paused{background:var(--ora)}
+.st-empty{color:var(--dim);font-size:.8rem;text-align:center;padding:18px 0}
+.st-badges{margin-top:8px;font:11.5px/1.6 var(--mono);color:var(--mut);border-top:1px dashed var(--line);padding-top:6px}
+.st-badges:empty{display:none}
+.st-badges b{color:var(--tx)}
+.st-text{display:flex;gap:12px;align-items:flex-start;margin-top:12px;background:var(--card2);border-radius:12px;padding:12px 14px;font-size:1rem;line-height:1.6;min-height:76px}
+.st-text>div{animation:bubin .35s both}
+.st-num{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--ora));color:#111;font-weight:900;display:grid;place-items:center}
+.st-ctrl{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.st-ctrl button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 13px;cursor:pointer;font:inherit;font-size:.88rem}
+.st-ctrl button:hover{border-color:var(--ora)}
+.st-ctrl button.go{background:linear-gradient(135deg,var(--red),var(--ora));color:#111;border:0;font-weight:800}
+.st-ctrl button:disabled{opacity:.35;cursor:default}
+.st-dots{display:flex;gap:5px;margin-left:auto}
+.st-dots i{width:10px;height:10px;border-radius:50%;background:var(--line);cursor:pointer;transition:.2s}
+.st-dots i.on{background:var(--ora);transform:scale(1.25)}
+.st-dots i.seen{background:color-mix(in srgb,var(--ora) 45%,var(--line))}
+/* mini pantalla dentro de las animaciones */
+.ph{font-size:.8rem}
+.ph-card{background:#1b2330;border-radius:8px;padding:6px 9px;margin:4px 0;animation:bubin .3s both;display:flex;justify-content:space-between;gap:6px}
+.ph-card.ghost{opacity:.45;border:1px dashed var(--ora)}
+.ph-sk{height:24px;border-radius:7px;margin:5px 0;background:linear-gradient(90deg,#1b2330 25%,#2a3547 50%,#1b2330 75%);background-size:200% 100%;animation:shimmer 1.1s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.ph-note{font-size:.72rem;color:var(--blu);margin-bottom:4px}
+.ph-err{color:var(--red);font-size:.82rem;margin:6px 0}
+.ph-muted{color:var(--dim);text-align:center;padding:26px 0}
+.ph-btn{display:inline-block;background:var(--ora);color:#111;border-radius:7px;padding:3px 9px;font-weight:700;font-size:.72rem;margin-top:4px}
+.ph-spin{display:inline-block;width:10px;height:10px;border:2px solid var(--blu);border-top-color:transparent;border-radius:50%;animation:phs .7s linear infinite;vertical-align:middle}
+@keyframes phs{to{transform:rotate(360deg)}}
+/* =================== código comentado =================== */
+.codewrap{margin:14px 0}
+.code{background:#0a0e14;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.code .hd{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#0f141c;border-bottom:1px solid var(--line);font-size:.76rem;color:var(--mut)}
+.code .hd .cp{background:none;border:1px solid var(--line);color:var(--mut);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:.72rem}
+.code pre{margin:0;padding:10px 0;overflow-x:auto;font:12.5px/1.7 var(--mono);color:#d6deeb}
+.ln{display:block;padding:0 14px 0 0;white-space:pre;transition:background .2s}
+.ln b.n{display:inline-block;width:36px;text-align:right;color:#3b4a5e;font-weight:400;margin-right:14px;user-select:none}
+.ln.add{background:rgba(46,229,157,.09);box-shadow:inset 3px 0 0 var(--grn)}
+.ln.add b.n{color:var(--grn)}
+.ln.focus{background:rgba(255,209,102,.17)!important;box-shadow:inset 3px 0 0 var(--yel)!important}
+.mk{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--yel);color:#111;font:800 .64rem system-ui,sans-serif;font-style:normal;margin-left:10px;cursor:pointer;vertical-align:1px}
+.notes{list-style:none;padding:0;margin:8px 0 0}
+.notes li{position:relative;padding:9px 12px 9px 42px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--card);cursor:pointer;transition:.2s;font-size:.93rem;line-height:1.55}
+.notes li .nn{position:absolute;left:11px;top:10px;width:21px;height:21px;border-radius:50%;background:var(--yel);color:#111;font:800 .7rem system-ui,sans-serif;display:grid;place-items:center}
+.notes li:hover,.notes li.on{border-color:var(--yel);background:rgba(255,209,102,.08)}
+.notes-h{font-size:.78rem;color:var(--mut);margin:10px 0 0}
+.tk-c{color:#6b8a8a;font-style:italic}.tk-s{color:#ecc48d}.tk-k{color:#c792ea}.tk-f{color:#82aaff;font-weight:600}.tk-n{color:#f78c6c}
+
+</style>
+</head>
+<body>
+<button id="burger" aria-label="Menú">☰</button>
+<nav id="side">
+  <div class="brand"><div class="logo">Q</div><div><b>TanStack Query</b><small>para juniors · de 0 a 100 · v5</small></div></div>
+  <div class="prog">Tu progreso: <b id="pct">0%</b><div class="bar"><i id="pbar"></i></div></div>
+  <div class="navg">Antes de empezar</div>
+  <a class="nl" href="#inicio" style="--c:var(--pur)"><span class="dot"></span>Bienvenida y cómo usar esto</a>
+  <a class="nl" href="#glosario" style="--c:var(--pur)"><span class="dot"></span>Glosario: palabras clave</a>
+  <div class="navg">Fundamentos</div>
+  <a class="nl" href="#problema" style="--c:var(--pur)"><span class="dot"></span>¿Qué problema resuelve?</a>
+  <a class="nl" href="#tipos" style="--c:var(--pur)"><span class="dot"></span>Estado del cliente vs del servidor</a>
+  <a class="nl" href="#roles" style="--c:var(--pur)"><span class="dot"></span>Axios vs Zustand vs TanStack Query</a>
+  <div class="navg">🟢 Nivel 1 · Básico</div>
+  <a class="nl" href="#setup" style="--c:var(--l1)"><span class="dot"></span>Instalar y configurar</a>
+  <a class="nl" href="#usequery" style="--c:var(--l1)"><span class="dot"></span>Tu primer useQuery</a>
+  <a class="nl" href="#estados" style="--c:var(--l1)"><span class="dot"></span>Los estados de una query</a>
+  <div class="navg">🔵 Nivel 2 · Intermedio</div>
+  <a class="nl" href="#keys" style="--c:var(--l2)"><span class="dot"></span>Query Keys (etiquetas)</a>
+  <a class="nl" href="#cache" style="--c:var(--l2)"><span class="dot"></span>staleTime y gcTime</a>
+  <a class="nl" href="#refetch" style="--c:var(--l2)"><span class="dot"></span>Recargas automáticas</a>
+  <a class="nl" href="#mutations" style="--c:var(--l2)"><span class="dot"></span>Guardar datos: useMutation</a>
+  <a class="nl" href="#dependientes" style="--c:var(--l2)"><span class="dot"></span>enabled, select y dependientes</a>
+  <div class="navg">🟠 Nivel 3 · Avanzado</div>
+  <a class="nl" href="#optimistic" style="--c:var(--l3)"><span class="dot"></span>Actualizaciones optimistas</a>
+  <a class="nl" href="#paginacion" style="--c:var(--l3)"><span class="dot"></span>Paginación y scroll infinito</a>
+  <a class="nl" href="#retry" style="--c:var(--l3)"><span class="dot"></span>Reintentos, cancelar y prefetch</a>
+  <div class="navg">🔴 Nivel 4 · Experto</div>
+  <a class="nl" href="#organizar" style="--c:var(--l4)"><span class="dot"></span>Organizar un proyecto real</a>
+  <a class="nl" href="#reactnative" style="--c:var(--l4)"><span class="dot"></span>React Native</a>
+  <a class="nl" href="#testing" style="--c:var(--l4)"><span class="dot"></span>Pruebas (testing)</a>
+  <a class="nl" href="#errores" style="--c:var(--l4)"><span class="dot"></span>Errores que debes evitar</a>
+  <div class="navg">Práctica</div>
+  <a class="nl" href="#quiz" style="--c:var(--yel)"><span class="dot"></span>Quiz final</a>
+  <a class="nl" href="#cheat" style="--c:var(--yel)"><span class="dot"></span>Hoja de referencia</a>
+  <a class="nl" href="tanstack-query-proyecto-guiado.html" style="--c:var(--ora);color:var(--ora);font-weight:700"><span class="dot"></span>🧪 Proyecto guiado MiniNews →</a>
+</nav>
+
+<main id="main">
+
+<!-- ================= INICIO ================= -->
+<section id="inicio" class="hero" data-track><div class="wrap">
+  <span class="lvl lv0">Ruta para juniors · Básico → Experto</span>
+  <h1>TanStack Query explicado fácil</h1>
+  <p class="lead">Vas a aprender a traer datos de un servidor, guardarlos de forma inteligente y mantenerlos actualizados, sin escribir montones de <code>useEffect</code> y <code>useState</code>. Todo con explicaciones paso a paso y animaciones que tú controlas.</p>
+
+  <h3>¿Cómo usar esta plataforma?</h3>
+  <ol class="steps">
+    <li><b>Lee la frase naranja 🎯</b> de cada tema: es la idea principal en una línea. Si solo recuerdas eso, ya ganaste.</li>
+    <li><b>Mira la animación 🎬</b> con el botón <b>Siguiente ▶</b>. Cada paso tiene una narración. Avanza a tu ritmo; puedes regresar con ◀.</li>
+    <li><b>Lee el código comentado</b>: toca los números amarillos y se resalta la línea que explican.</li>
+    <li><b>Responde la pregunta rápida 🤔</b> al final de cada tema y marca el tema como completado.</li>
+  </ol>
+
+  <h3>¿Qué necesitas saber antes?</h3>
+  <p>No necesitas ser experto, pero ayuda que te suenen estas cosas de React: qué es un <b>componente</b>, qué es un <b>hook</b> (<code>useState</code>, <code>useEffect</code>), y que una petición a internet es <b>asíncrona</b> (tarda un poco y regresa una Promise). Si alguna palabra no te queda clara, abre el <a href="#glosario">glosario</a>.</p>
+
+  <h3>La ruta</h3>
+  <div class="road">
+    <a class="rstep" href="#setup" style="--c:var(--l1)"><b>🟢 Básico</b><small>Instalar, pedir datos con useQuery y entender sus estados.</small></a>
+    <a class="rstep" href="#keys" style="--c:var(--l2)"><b>🔵 Intermedio</b><small>Etiquetas, caché, recargas automáticas y guardar datos.</small></a>
+    <a class="rstep" href="#optimistic" style="--c:var(--l3)"><b>🟠 Avanzado</b><small>UI instantánea, scroll infinito, reintentos, precarga.</small></a>
+    <a class="rstep" href="#organizar" style="--c:var(--l4)"><b>🔴 Experto</b><small>Arquitectura, React Native, pruebas y errores típicos.</small></a>
+  </div>
+  <a class="big-link" href="tanstack-query-proyecto-guiado.html"><b>🧪 ¿Prefieres aprender construyendo?</b><br>Abre el <b>proyecto guiado MiniNews</b>: una app completa paso a paso con Axios + Zustand + TanStack Query, con estilos y vista previa en vivo.</a>
+</div></section>
+
+<!-- ================= GLOSARIO ================= -->
+<section id="glosario" data-track><div class="wrap">
+  <span class="lvl lv0">Antes de empezar</span>
+  <h2>Glosario: las palabras que vas a escuchar</h2>
+  <p class="lead">Toca cada tarjeta para voltearla. No tienes que memorizarlas: regresa aquí cuando una palabra te confunda.</p>
+  <div class="grid g3" id="glos"></div>
+  <button class="btn donebtn" data-done="glosario">Marcar como completado</button>
+</div></section>
+
+<!-- ================= PROBLEMA ================= -->
+<section id="problema" data-track><div class="wrap">
+  <span class="lvl lv0">Fundamentos</span>
+  <h2>¿Qué problema resuelve TanStack Query?</h2>
+  <div class="bx frase">TanStack Query <b>trae datos del servidor, los guarda en memoria y los mantiene actualizados</b> por ti, para que tu componente solo diga “necesito esto”.</div>
+
+  <p>Casi todas las apps hacen lo mismo: piden información a un servidor (noticias, productos, mensajes) y la muestran. Suena sencillo, pero cuando lo haces “a mano” con <code>useEffect</code> + <code>useState</code> aparecen muchos problemas pequeños que se van acumulando.</p>
+  <p>Mira primero cómo funciona <b>sin</b> TanStack Query. Presiona <b>Siguiente ▶</b> y fíjate en cuántas veces viaja la petición al servidor:</p>
+  <div data-story="sinTQ"></div>
+
+  <p>¿Lo notaste? Cada vez que el usuario regresa a la pantalla, se vuelve a pedir todo y se ve otra vez el “cargando”, aunque los datos sean los mismos. Y si tres componentes necesitan la misma información, hay tres peticiones iguales.</p>
+  <p>Ahora el mismo recorrido <b>con</b> TanStack Query. Fíjate en el panel <b>🗄️ Caché</b>:</p>
+  <div data-story="conTQ"></div>
+
+  <div class="bx an">Piensa en TanStack Query como un <b>refrigerador inteligente</b>. La primera vez que necesitas leche vas a la tienda (el servidor). Después, la leche está en el refri: la tomas al instante. El refri además sabe <b>cuándo la compraste</b> y te avisa cuando ya conviene comprar otra. Y si tres personas de la casa quieren leche al mismo tiempo, solo una va a la tienda.</div>
+
+  <h3>Todo lo que te ahorras</h3>
+  <div class="tw"><table>
+    <tr><th>Problema</th><th>Hecho a mano</th><th>Con TanStack Query</th></tr>
+    <tr><td>Guardar los datos para no pedirlos otra vez</td><td>Lo programas tú</td><td>✅ Automático (caché)</td></tr>
+    <tr><td>Saber si está “cargando” o hubo error</td><td>3 <code>useState</code> por pantalla</td><td>✅ Te lo da listo</td></tr>
+    <tr><td>Que 3 componentes no hagan 3 peticiones iguales</td><td>Muy difícil</td><td>✅ Automático</td></tr>
+    <tr><td>Reintentar si falla la red</td><td>Lo programas tú</td><td>✅ 3 reintentos por defecto</td></tr>
+    <tr><td>Actualizar al volver a la app</td><td>Lo programas tú</td><td>✅ Automático</td></tr>
+    <tr><td>Borrar de memoria lo que ya nadie usa</td><td>Casi nadie lo hace</td><td>✅ Automático</td></tr>
+  </table></div>
+
+  <h3>El mismo componente, antes y después</h3>
+  <div class="tabs" data-tabs="p1"><div class="tab on">❌ Sin TanStack Query</div><div class="tab">✅ Con TanStack Query</div></div>
+  <div class="tabbox">
+    <div class="tabp on" data-tp="p1">
+<script type="text/x-code" data-title="NewsList.tsx — hecho a mano">
+function NewsList() {
+  const [data, setData] = useState<News[] | null>(null); ⟦1⟧
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    let cancelled = false; ⟦2⟧
+    api.get('/news')
+      .then(res => { if (!cancelled) setData(res.data); })
+      .catch(err => { if (!cancelled) setError(err); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []); ⟦3⟧
+
+  if (loading) return <Spinner />;
+  if (error) return <ErrorView />;
+  return <List items={data!} />;
+}
+</script>
+<ol class="notes">
+  <li>Tres estados distintos solo para una petición. Y tendrás que repetirlos en cada pantalla.</li>
+  <li>Este truco evita un bug: si el componente se desmonta antes de que llegue la respuesta, no intentamos guardar datos en un componente que ya no existe.</li>
+  <li>El array vacío significa “solo al montar”. Si vuelves a la pantalla, se repite todo. No hay caché, ni reintentos, ni recarga al volver a la app.</li>
+</ol>
+    </div>
+    <div class="tabp" data-tp="p1">
+<script type="text/x-code" data-title="NewsList.tsx — con useQuery">
+function NewsList() {
+  const { data, isPending, isError } = useQuery({ ⟦1⟧
+    queryKey: ['news'], ⟦2⟧
+    queryFn: () => api.get('/news').then(res => res.data), ⟦3⟧
+  });
+
+  if (isPending) return <Spinner />;
+  if (isError) return <ErrorView />;
+  return <List items={data} />;
+}
+</script>
+<ol class="notes">
+  <li><code>useQuery</code> te regresa todo lo que necesitas: los datos y en qué estado están (cargando, error, éxito).</li>
+  <li>La <b>queryKey</b> es la etiqueta con la que se guarda en el refri. Cualquier componente que use <code>['news']</code> comparte los mismos datos.</li>
+  <li>La <b>queryFn</b> es la función que trae los datos. TanStack Query decide <b>cuándo</b> llamarla; tú solo dices <b>cómo</b>.</li>
+</ol>
+    </div>
+  </div>
+
+  <div class="bx res"><ul><li>Hacer peticiones a mano funciona, pero obliga a repetir mucho código y no tiene caché.</li><li>TanStack Query guarda los datos con una etiqueta (queryKey) y los reutiliza.</li><li>Tu componente solo describe <b>qué</b> datos necesita; TanStack Query se encarga del resto.</li></ul></div>
+  <div class="mcq" data-q="p1"></div>
+  <button class="btn donebtn" data-done="problema">Marcar como completado</button>
+</div></section>
+
+<!-- ================= TIPOS DE ESTADO ================= -->
+<section id="tipos" data-track><div class="wrap">
+  <span class="lvl lv0">Fundamentos</span>
+  <h2>Estado del cliente vs estado del servidor</h2>
+  <div class="bx frase">Pregúntate siempre: <b>¿quién es el dueño de este dato?</b> Si es tu app → estado del cliente. Si es el servidor → estado del servidor.</div>
+
+  <p>“Estado” es cualquier información que tu app recuerda y que, si cambia, hace que la pantalla cambie. Hay dos familias muy diferentes, y entender esta diferencia es <b>la base</b> de todo lo demás.</p>
+
+  <div class="grid g2">
+    <div class="card" style="border-top:4px solid var(--cya)"><b style="color:var(--cya)">📋 Estado del cliente (client state)</b>
+      <p>Vive <b>solo en tu app</b>. Tú lo creas y tú lo cambias. Nadie más lo toca, así que siempre está actualizado.</p>
+      <p style="margin:0"><b>Ejemplos:</b> si el menú está abierto, el tema oscuro, el filtro que eligió el usuario, el texto de un input.</p>
+      <p style="margin:6px 0 0"><b>Herramientas:</b> <code>useState</code> o <b>Zustand</b>.</p></div>
+    <div class="card" style="border-top:4px solid var(--ora)"><b style="color:var(--ora)">🌐 Estado del servidor (server state)</b>
+      <p>Vive <b>en un servidor</b>. Tu app solo tiene una <b>copia</b>, y esa copia puede quedar vieja porque otras personas o procesos cambian el original.</p>
+      <p style="margin:0"><b>Ejemplos:</b> la lista de noticias, el perfil del usuario, los comentarios, el saldo.</p>
+      <p style="margin:6px 0 0"><b>Herramienta:</b> <b>TanStack Query</b>.</p></div>
+  </div>
+
+  <div class="bx an">El estado del cliente es tu <b>libreta personal</b>: lo que escribes ahí es la verdad. El estado del servidor es una <b>foto del marcador de un partido en vivo</b>: en cuanto la tomas empieza a envejecer, porque el partido sigue. Necesitas saber cuándo la tomaste y cuándo conviene tomar otra.</div>
+
+  <h3>🎮 Juego: ¿de qué tipo es cada dato?</h3>
+  <p>Elige una opción para cada dato. Te explico el porqué de cada respuesta.</p>
+  <p>Puntaje: <b id="gameScore">0 / 0</b></p>
+  <div id="game"></div>
+
+  <div class="bx err">Copiar la lista de noticias que trajiste del servidor a un <code>useState</code> o a Zustand. Así terminas con <b>dos copias</b> del mismo dato que tarde o temprano dejan de coincidir. Los datos del servidor se leen siempre desde TanStack Query.</div>
+  <div class="bx res"><ul><li>Client state: lo controla tu app → useState / Zustand.</li><li>Server state: es una copia de algo que vive en el servidor → TanStack Query.</li><li>La pregunta clave: ¿quién es el dueño del dato?</li></ul></div>
+  <button class="btn donebtn" data-done="tipos">Marcar como completado</button>
+</div></section>
+
+<!-- ================= ROLES ================= -->
+<section id="roles" data-track><div class="wrap">
+  <span class="lvl lv0">Fundamentos · Muy importante</span>
+  <h2>Axios vs Zustand vs TanStack Query: ¿quién hace qué?</h2>
+  <div class="bx frase"><b>Axios</b> lleva y trae los datos. <b>TanStack Query</b> los guarda y decide cuándo pedirlos. <b>Zustand</b> guarda las decisiones de tu interfaz.</div>
+
+  <p>Al empezar es muy común pensar que estas tres librerías hacen lo mismo, o que hay que elegir una. No es así: <b>trabajan juntas</b>, y cada una tiene un solo trabajo. Vamos con una historia de restaurante.</p>
+
+  <div class="bx an">
+  🚚 <b>Axios es el repartidor.</b> Sabe la dirección del proveedor, lleva la credencial para entrar y regresa con la mercancía. No le preguntes qué hay en la cocina: no lo sabe y no le importa.<br><br>
+  🧊 <b>TanStack Query es el encargado del refrigerador.</b> Sabe qué ingredientes hay, desde cuándo, cuáles ya están por caducar. Solo manda al repartidor cuando realmente falta algo.<br><br>
+  📋 <b>Zustand es la pizarra de la cocina.</b> Ahí se anotan decisiones internas: “la mesa 4 pidió sin cebolla”, “hoy el menú es de mariscos”. Nada de eso viene del proveedor.</div>
+
+  <p>Ahora míralo en acción. En esta animación el usuario elige la categoría “Deportes”:</p>
+  <div data-story="restaurante"></div>
+
+  <h3>Tabla de responsabilidades</h3>
+  <div class="tw"><table>
+    <tr><th>Pregunta</th><th style="color:var(--blu)">🚚 Axios</th><th style="color:var(--ora)">🧊 TanStack Query</th><th style="color:var(--cya)">📋 Zustand</th></tr>
+    <tr><td>¿Qué es?</td><td>Un cliente HTTP</td><td>Un gestor de datos del servidor</td><td>Un almacén de estado global</td></tr>
+    <tr><td>¿Hace peticiones?</td><td>✅ Es su único trabajo</td><td>Ejecuta tu <code>queryFn</code>, que usa Axios</td><td>❌ No</td></tr>
+    <tr><td>¿Guarda datos?</td><td>❌ Nada</td><td>✅ En su caché, por etiqueta</td><td>✅ Lo que tú le pongas</td></tr>
+    <tr><td>¿Sabe si un dato está viejo?</td><td>❌</td><td>✅</td><td>❌</td></tr>
+    <tr><td>¿Te dice si está cargando o falló?</td><td>❌ Solo una Promise</td><td>✅ Automático</td><td>❌ Lo programas tú</td></tr>
+    <tr><td>¿Maneja token, URL base, timeout?</td><td>✅</td><td>❌</td><td>❌</td></tr>
+    <tr><td>Ejemplo típico</td><td><code>api.get('/news')</code></td><td>noticias, perfil, comentarios</td><td>filtro elegido, tema, modal</td></tr>
+  </table></div>
+
+  <h3>🧭 Árbol de decisión: ¿dónde guardo este dato?</h3>
+  <p>Piensa en un dato de tu app y responde. El árbol te dice qué herramienta usar.</p>
+  <div class="dt" id="dtree"></div>
+
+  <h3>Cómo se ve en código (app de noticias)</h3>
+  <p>Cada archivo tiene una sola responsabilidad. Revisa las pestañas en orden:</p>
+  <div class="tabs" data-tabs="r1"><div class="tab on">1 · Axios</div><div class="tab">2 · Zustand</div><div class="tab">3 · TanStack Query</div><div class="tab">4 · Pantalla</div></div>
+  <div class="tabbox">
+    <div class="tabp on" data-tp="r1">
+<script type="text/x-code" data-title="api/client.ts — el repartidor">
+import axios from 'axios';
+
+export const api = axios.create({ ⟦1⟧
+  baseURL: 'https://api.minoticias.com/v1',
+  timeout: 10_000,
+});
+
+api.interceptors.request.use(config => { ⟦2⟧
+  const token = getToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+export const newsApi = { ⟦3⟧
+  list: (category: string) =>
+    api.get<News[]>('/news', { params: { category } }).then(res => res.data),
+};
+</script>
+<ol class="notes">
+  <li>Creas <b>una sola</b> instancia de Axios con la dirección del servidor y el tiempo máximo de espera. Todas las peticiones la usan.</li>
+  <li>Un <b>interceptor</b> se ejecuta antes de cada petición. Aquí agrega el token de sesión automáticamente para no repetirlo en cada llamada.</li>
+  <li>Funciones sencillas que solo piden datos y los regresan. No guardan nada ni saben de React.</li>
+</ol>
+    </div>
+    <div class="tabp" data-tp="r1">
+<script type="text/x-code" data-title="store/useFiltersStore.ts — la pizarra">
+import { create } from 'zustand';
+
+type FiltersState = {
+  category: string; ⟦1⟧
+  setCategory: (c: string) => void;
+};
+
+export const useFiltersStore = create<FiltersState>(set => ({
+  category: 'tecnologia',
+  setCategory: category => set({ category }), ⟦2⟧
+}));
+</script>
+<ol class="notes">
+  <li>Solo guardamos la <b>decisión del usuario</b> (qué categoría eligió), nunca la lista de noticias.</li>
+  <li>Una función para cambiarla. Cualquier componente puede leerla o cambiarla, sin pasar props.</li>
+</ol>
+    </div>
+    <div class="tabp" data-tp="r1">
+<script type="text/x-code" data-title="features/news/useNews.ts — el refrigerador">
+import { useQuery } from '@tanstack/react-query';
+import { newsApi } from '@/api/client';
+
+export function useNews(category: string) {
+  return useQuery({
+    queryKey: ['news', category], ⟦1⟧
+    queryFn: () => newsApi.list(category), ⟦2⟧
+    staleTime: 60_000, ⟦3⟧
+  });
+}
+</script>
+<ol class="notes">
+  <li>La categoría forma parte de la etiqueta. “Deportes” y “Tecnología” se guardan por separado.</li>
+  <li>Cuando hace falta, TanStack Query llama a esta función, que usa Axios.</li>
+  <li>Durante 60 segundos el dato se considera fresco y no se vuelve a pedir.</li>
+</ol>
+    </div>
+    <div class="tabp" data-tp="r1">
+<script type="text/x-code" data-title="screens/NewsScreen.tsx — todo junto">
+export function NewsScreen() {
+  const category = useFiltersStore(s => s.category); ⟦1⟧
+  const { data, isPending, isError } = useNews(category); ⟦2⟧
+
+  if (isPending) return <Skeleton />;
+  if (isError) return <ErrorView />;
+  return <NewsList items={data} />; ⟦3⟧
+}
+</script>
+<ol class="notes">
+  <li>Zustand le dice a la pantalla <b>qué</b> categoría quiere ver el usuario.</li>
+  <li>TanStack Query trae esa categoría (de la caché o del servidor). Si la categoría cambia, la etiqueta cambia y se pide la nueva automáticamente.</li>
+  <li>La pantalla nunca llama a Axios directamente: eso vive dentro de la queryFn.</li>
+</ol>
+    </div>
+  </div>
+  <div class="bx res"><ul><li>Axios = cómo hablar con el servidor.</li><li>TanStack Query = qué datos del servidor tengo y cuándo actualizarlos.</li><li>Zustand = decisiones de la interfaz que varias pantallas necesitan.</li><li>El dato de Zustand entra a la queryKey: así trabajan juntos sin duplicar nada.</li></ul></div>
+  <div class="mcq" data-q="r1"></div>
+  <button class="btn donebtn" data-done="roles">Marcar como completado</button>
+</div></section>
+
+<!-- ================= SETUP ================= -->
+<section id="setup" data-track><div class="wrap">
+  <span class="lvl lv1">🟢 Nivel 1 · Básico</span>
+  <h2>Instalar y configurar</h2>
+  <div class="bx frase">Instalas el paquete, creas <b>un</b> <code>QueryClient</code> (el refrigerador) y envuelves tu app con <code>QueryClientProvider</code> (el enchufe).</div>
+  <p>Antes de usar cualquier hook de TanStack Query necesitas dos piezas. La primera es el <b>QueryClient</b>: el objeto que guarda toda la caché y la configuración. La segunda es el <b>QueryClientProvider</b>: un componente que “conecta” ese QueryClient con todos los componentes de tu app, para que cualquiera pueda usar <code>useQuery</code>.</p>
+<script type="text/x-code" data-title="terminal">
+npm i @tanstack/react-query
+npm i -D @tanstack/react-query-devtools
+</script>
+<script type="text/x-code" data-title="App.tsx">
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+
+const queryClient = new QueryClient({ ⟦1⟧
+  defaultOptions: { ⟦2⟧
+    queries: {
+      staleTime: 30_000,
+      retry: 2,
+    },
+  },
+});
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}> ⟦3⟧
+      <NewsScreen />
+      <ReactQueryDevtools /> ⟦4⟧
+    </QueryClientProvider>
+  );
+}
+</script>
+<ol class="notes">
+  <li>Creamos el QueryClient <b>afuera</b> del componente. Si lo crearas adentro, cada vez que App se vuelva a dibujar tendrías un refrigerador nuevo y vacío.</li>
+  <li><code>defaultOptions</code> es la configuración que aplica a todas las queries. Aquí: los datos están frescos 30 segundos y se reintenta 2 veces si falla.</li>
+  <li>El Provider envuelve toda la app. Todo lo que esté adentro puede usar los hooks de TanStack Query.</li>
+  <li>Las Devtools (solo en web) muestran un botón flotante para ver qué hay en la caché. Son buenísimas para aprender.</li>
+</ol>
+  <div class="bx an">El QueryClient es el refrigerador y el Provider es el <b>enchufe</b>. Sin enchufe, el refri existe, pero nadie en la casa puede usarlo.</div>
+
+  <h3>Configuración por defecto (que conviene saber)</h3>
+  <p>Si no configuras nada, TanStack Query usa estos valores. No te preocupes si aún no entiendes todos: los vemos a detalle más adelante.</p>
+  <div class="tw"><table>
+    <tr><th>Opción</th><th>Valor por defecto</th><th>En palabras simples</th></tr>
+    <tr><td><code>staleTime</code></td><td>0</td><td>Los datos se consideran “viejos” en cuanto llegan.</td></tr>
+    <tr><td><code>gcTime</code></td><td>5 minutos</td><td>Si nadie usa un dato durante 5 min, se borra de memoria.</td></tr>
+    <tr><td><code>retry</code></td><td>3</td><td>Si una petición falla, la intenta 3 veces más.</td></tr>
+    <tr><td><code>refetchOnWindowFocus</code></td><td>true</td><td>Al regresar a la app o pestaña, actualiza los datos viejos.</td></tr>
+    <tr><td><code>refetchOnMount</code></td><td>true</td><td>Cuando aparece un componente nuevo que usa el dato, lo actualiza si está viejo.</td></tr>
+    <tr><td><code>refetchOnReconnect</code></td><td>true</td><td>Al recuperar internet, actualiza los datos viejos.</td></tr>
+  </table></div>
+  <div class="bx err">Crear <code>new QueryClient()</code> dentro de un componente. Cada render crea una caché nueva y pierdes todo lo guardado.</div>
+  <div class="bx res"><ul><li>Un solo QueryClient por app, creado fuera de los componentes.</li><li>QueryClientProvider envuelve la app.</li><li>Instala las Devtools: te ayudan a ver lo que pasa.</li></ul></div>
+  <div class="mcq" data-q="s1"></div>
+  <button class="btn donebtn" data-done="setup">Marcar como completado</button>
+</div></section>
+
+<!-- ================= USEQUERY ================= -->
+<section id="usequery" data-track><div class="wrap">
+  <span class="lvl lv1">🟢 Nivel 1 · Básico</span>
+  <h2>Tu primer useQuery, paso a paso</h2>
+  <div class="bx frase"><code>useQuery</code> necesita dos cosas: una <b>etiqueta</b> (queryKey) y una <b>función que trae los datos</b> (queryFn).</div>
+  <p><code>useQuery</code> es el hook que más vas a usar. Con él le dices a TanStack Query: “quiero los datos con esta etiqueta, y si no los tienes, aquí está la función para conseguirlos”. A cambio te regresa los datos y varios indicadores para saber qué mostrar en pantalla.</p>
+  <p>Vamos a ver <b>qué pasa por dentro</b> desde que el componente aparece en pantalla. Fíjate en el panel de abajo a la derecha: muestra los indicadores que te regresa useQuery en cada momento.</p>
+  <div data-story="useQueryMount"></div>
+
+  <h3>El código, línea por línea</h3>
+<script type="text/x-code" data-title="NewsDetail.tsx">
+import { useQuery } from '@tanstack/react-query';
+import { newsApi } from '@/api/client';
+
+export function NewsDetail({ id }: { id: string }) {
+  const { data, isPending, isError, error, isFetching, refetch } = useQuery({ ⟦1⟧
+    queryKey: ['news', 'detail', id], ⟦2⟧
+    queryFn: () => newsApi.detail(id), ⟦3⟧
+  });
+
+  if (isPending) return <p>Cargando noticia…</p>; ⟦4⟧
+
+  if (isError) { ⟦5⟧
+    return (
+      <p>
+        Error: {error.message}
+        <button onClick={() => refetch()}>Reintentar</button>
+      </p>
+    );
+  }
+
+  return ( ⟦6⟧
+    <article>
+      {isFetching && <small>Actualizando…</small>} ⟦7⟧
+      <h1>{data.title}</h1>
+      <p>{data.body}</p>
+    </article>
+  );
+}
+</script>
+<ol class="notes">
+  <li>Desestructuramos lo que vamos a usar. Hay muchas más propiedades, pero estas son las principales.</li>
+  <li>La etiqueta incluye el <code>id</code>. Así la noticia 5 y la noticia 8 se guardan en lugares distintos. <b>Regla:</b> todo lo que use tu queryFn debe estar en la key.</li>
+  <li>La función que trae los datos. Debe regresar una Promise. Si falla, debe lanzar un error (Axios ya lo hace solo).</li>
+  <li><code>isPending</code> es true cuando <b>todavía no hay datos</b>. Es el momento de mostrar un “cargando” o un skeleton.</li>
+  <li>Si falló (después de los reintentos), mostramos el error y un botón para intentarlo de nuevo con <code>refetch</code>.</li>
+  <li>Si llegamos aquí, <b>seguro hay datos</b>. TypeScript lo sabe, por eso <code>data.title</code> no marca error.</li>
+  <li><code>isFetching</code> es true cada vez que se está pidiendo, incluso cuando ya hay datos (recarga en segundo plano). Úsalo para un indicador pequeño, no para tapar toda la pantalla.</li>
+</ol>
+  <div class="bx info">¿Usas <code>fetch</code> en lugar de Axios? Ojo: <code>fetch</code> <b>no</b> lanza error con un 404 o un 500. Tienes que revisarlo tú: <code>if (!res.ok) throw new Error('HTTP ' + res.status)</code>. Si no lo haces, TanStack Query creerá que todo salió bien.</div>
+  <div class="bx res"><ul><li>useQuery = queryKey (etiqueta) + queryFn (cómo traer los datos).</li><li>isPending → no hay datos todavía. isError → falló. Si no es ninguno, ya tienes data.</li><li>isFetching → se está pidiendo algo (aunque ya tengas datos).</li></ul></div>
+  <div class="mcq" data-q="u1"></div>
+  <button class="btn donebtn" data-done="usequery">Marcar como completado</button>
+</div></section>
+
+<!-- ================= ESTADOS ================= -->
+<section id="estados" data-track><div class="wrap">
+  <span class="lvl lv1">🟢 Nivel 1 · Básico</span>
+  <h2>Los estados de una query</h2>
+  <div class="bx frase">Hay <b>dos preguntas distintas</b>: “¿tengo datos?” (<code>status</code>) y “¿estoy pidiendo ahora mismo?” (<code>fetchStatus</code>).</div>
+  <p>Este es el tema que más confunde al empezar, así que vamos despacio. Una query tiene <b>dos indicadores independientes</b>:</p>
+  <div class="grid g2">
+    <div class="card" style="border-top:4px solid var(--grn)"><b style="color:var(--grn)">status → ¿tengo datos?</b>
+      <ul><li><code>pending</code>: todavía no hay datos.</li><li><code>error</code>: falló.</li><li><code>success</code>: hay datos.</li></ul></div>
+    <div class="card" style="border-top:4px solid var(--blu)"><b style="color:var(--blu)">fetchStatus → ¿estoy pidiendo?</b>
+      <ul><li><code>fetching</code>: la petición está en camino.</li><li><code>paused</code>: quiere pedir pero no hay internet.</li><li><code>idle</code>: en reposo, no está pidiendo nada.</li></ul></div>
+  </div>
+  <div class="bx an">status es: <b>“¿hay comida en el plato?”</b>. fetchStatus es: <b>“¿el mesero va camino a la cocina?”</b>. Puedes tener comida en el plato <i>y</i> al mesero yendo por más: eso es una recarga en segundo plano.</div>
+  <p>Recorre estos 5 escenarios. En cada uno, mira qué ve el usuario y qué valores tienen los indicadores:</p>
+  <div data-story="estados"></div>
+
+  <h3>¿Qué muestro en pantalla en cada caso?</h3>
+  <div class="tw"><table>
+    <tr><th>Situación</th><th>Indicador</th><th>Qué mostrar</th></tr>
+    <tr><td>Primera carga</td><td><code>isPending</code> (o <code>isLoading</code>)</td><td>Skeleton o spinner grande</td></tr>
+    <tr><td>Falló y no hay datos</td><td><code>isError</code></td><td>Mensaje + botón Reintentar</td></tr>
+    <tr><td>Hay datos</td><td><code>data</code></td><td>La información</td></tr>
+    <tr><td>Hay datos y se actualizan</td><td><code>isFetching</code></td><td>Los datos + un indicador pequeño</td></tr>
+  </table></div>
+  <div class="bx info"><b>isLoading vs isPending:</b> <code>isLoading</code> = <code>isPending && isFetching</code>. Casi siempre son iguales. La diferencia aparece cuando una query está desactivada (lo verás en <a href="#dependientes">enabled</a>): está pending, pero no está pidiendo nada.</div>
+<script type="text/x-code" data-title="El patrón que usarás en todas tus pantallas">
+const query = useQuery(...);
+
+if (query.isPending) return <Skeleton />; ⟦1⟧
+if (query.isError) return <ErrorView error={query.error} />; ⟦2⟧
+
+return (
+  <>
+    {query.isFetching && <SmallSpinner />} ⟦3⟧
+    <NewsList items={query.data} /> ⟦4⟧
+  </>
+);
+</script>
+<ol class="notes">
+  <li>Primero: ¿no hay datos? Mostramos skeleton.</li>
+  <li>Segundo: ¿falló? Mostramos el error.</li>
+  <li>Indicador pequeño si se está actualizando en segundo plano.</li>
+  <li>Aquí siempre hay datos. El orden de los <code>if</code> es lo que lo garantiza.</li>
+</ol>
+  <div class="bx res"><ul><li>status responde “¿hay datos?”; fetchStatus responde “¿estoy pidiendo?”.</li><li>Skeleton solo en la primera carga (isPending).</li><li>Para recargas usa un indicador pequeño (isFetching), no ocultes los datos.</li></ul></div>
+  <div class="mcq" data-q="e1"></div>
+  <button class="btn donebtn" data-done="estados">Marcar como completado</button>
+</div></section>
+
+<!-- ================= KEYS ================= -->
+<section id="keys" data-track><div class="wrap">
+  <span class="lvl lv2">🔵 Nivel 2 · Intermedio</span>
+  <h2>Query Keys: las etiquetas de la caché</h2>
+  <div class="bx frase">La <b>queryKey</b> es un array que identifica cada dato. Datos distintos → etiquetas distintas. Misma etiqueta → mismo dato compartido.</div>
+  <p>Imagina una bodega con cajas. Si cada caja tiene una etiqueta clara, puedes encontrar cualquier cosa al instante, y también decir “revisa todas las cajas que dicen <i>noticias</i>”. Eso es la queryKey.</p>
+  <p>Algunas reglas sencillas:</p>
+  <ol class="steps">
+    <li><b>Siempre es un array:</b> <code>['news']</code>, <code>['news', 'detail', 5]</code>.</li>
+    <li><b>Va de lo general a lo específico</b>, como carpetas: primero “news”, luego “detail”, luego el id.</li>
+    <li><b>Todo lo que usa tu queryFn va en la key.</b> Si la función usa <code>page</code> o <code>category</code>, esos valores van en la key.</li>
+    <li><b>Si la key cambia, es otra query.</b> TanStack Query la pide automáticamente, como el array de dependencias de un <code>useEffect</code>.</li>
+  </ol>
+  <div data-story="keys"></div>
+<script type="text/x-code" data-title="Ejemplos de keys">
+useQuery({ queryKey: ['news'], ... }) ⟦1⟧
+useQuery({ queryKey: ['news', { category: 'deportes' }], ... }) ⟦2⟧
+useQuery({ queryKey: ['news', 'detail', id], ... }) ⟦3⟧
+
+queryClient.invalidateQueries({ queryKey: ['news'] }) ⟦4⟧
+queryClient.invalidateQueries({ queryKey: ['news'], exact: true }) ⟦5⟧
+</script>
+<ol class="notes">
+  <li>Todas las noticias.</li>
+  <li>Noticias filtradas. Puedes usar objetos dentro de la key; el orden de sus propiedades no importa.</li>
+  <li>Una noticia en particular.</li>
+  <li>“Marca como viejas todas las queries cuya key <b>empieza</b> con <code>'news'</code>”: afecta a las tres de arriba.</li>
+  <li>Con <code>exact: true</code> solo afecta a la que es exactamente <code>['news']</code>.</li>
+</ol>
+  <div class="bx err">Olvidar una variable en la key: <code>queryKey: ['news']</code> pero la función usa <code>page</code>. Todas las páginas compartirían la misma caja y verías datos equivocados. Instala <code>@tanstack/eslint-plugin-query</code>: te avisa de este error.</div>
+  <div class="bx res"><ul><li>La key identifica el dato en la caché.</li><li>Incluye todas las variables que usa la queryFn.</li><li>Las keys jerárquicas permiten actualizar grupos completos de un jalón.</li></ul></div>
+  <div class="mcq" data-q="k1"></div>
+  <button class="btn donebtn" data-done="keys">Marcar como completado</button>
+</div></section>
+
+<!-- ================= CACHE ================= -->
+<section id="cache" data-track><div class="wrap">
+  <span class="lvl lv2">🔵 Nivel 2 · El tema más importante</span>
+  <h2>staleTime y gcTime: cuánto dura un dato</h2>
+  <div class="bx frase"><b>staleTime</b> = cuánto tiempo un dato está <b>fresco</b>. <b>gcTime</b> = cuánto tiempo se guarda un dato que <b>nadie está usando</b> antes de tirarlo.</div>
+  <p>Son dos relojes distintos y es muy normal confundirlos. Vamos uno por uno.</p>
+  <h3>⏳ staleTime: ¿el dato sigue fresco?</h3>
+  <p>Cuando llega un dato del servidor, TanStack Query lo marca como <b>fresh</b> (fresco). Mientras esté fresco, si otro componente lo pide, se entrega directo de la caché <b>sin preguntar al servidor</b>. Cuando pasa el staleTime, el dato se vuelve <b>stale</b> (viejo). Un dato viejo <b>se sigue mostrando</b>, pero en la siguiente oportunidad (alguien abre la pantalla, el usuario vuelve a la app, regresa internet) TanStack Query lo actualiza en segundo plano.</p>
+  <p>El valor por defecto es <b>0</b>: los datos son viejos en cuanto llegan. Por eso, si no lo configuras, verás muchas recargas.</p>
+  <h3>🗑️ gcTime: ¿cuándo se borra?</h3>
+  <p>Cuando ningún componente en pantalla usa un dato, ese dato queda <b>inactivo</b>. No se borra de inmediato: TanStack Query espera el gcTime (por defecto <b>5 minutos</b>) por si lo vuelves a necesitar. Si alguien lo usa antes, se muestra al instante. Si no, se borra para liberar memoria. (“gc” significa <i>garbage collection</i>, recolección de basura.)</p>
+  <div class="bx an">Leche en el refrigerador. <b>staleTime</b> es la fecha de caducidad: después de esa fecha la leche sigue ahí y puedes tomarla, pero conviene comprar otra. <b>gcTime</b> es cuánto aguantas una leche que <b>nadie está tomando</b> antes de tirarla.</div>
+  <p>Esta animación usa staleTime = 20 s y gcTime = 30 s para que se vea rápido. Fíjate en el reloj:</p>
+  <div data-story="staleGc"></div>
+
+  <h3>🧪 Laboratorio: tú controlas el tiempo</h3>
+  <p>Aquí el tiempo no corre solo: tú decides cuándo pasan 10 segundos. Después de cada botón te explico qué pasó y por qué. Prueba este orden: <b>Abrir</b> → <b>Pasan 10 s</b> → <b>Volver a la app</b> → <b>Pasan 10 s</b> → <b>Volver a la app</b> → <b>Cerrar</b> → <b>Pasan 10 s</b> (×3).</p>
+  <div class="lab" id="lab">
+    <div class="lab-top"><span class="pill clock" id="labClock">⏱️ t = 0 s</span><span class="pill">staleTime = 20 s</span><span class="pill">gcTime = 30 s</span><span class="pill" id="labReq">🌐 Peticiones: 0</span></div>
+    <div class="lab-grid">
+      <div class="lab-phone ph" id="labPhone"></div>
+      <div>
+        <div class="lab-state" id="labState">SIN CACHÉ</div>
+        <small>⏳ Frescura (staleTime)</small><div class="meter"><i id="labFresh" style="background:var(--grn);width:0"></i></div>
+        <small>🗑️ Cuenta regresiva para borrar (gcTime, solo si nadie lo usa)</small><div class="meter"><i id="labGc" style="background:var(--red);width:0"></i></div>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="btn" data-lab="open">📱 Abrir pantalla</button>
+      <button class="btn" data-lab="close">✖️ Cerrar pantalla</button>
+      <button class="btn" data-lab="tick">⏩ Pasan 10 s</button>
+      <button class="btn" data-lab="focus">👁️ Volver a la app</button>
+      <button class="btn" data-lab="reset">🔄 Reiniciar</button>
+    </div>
+    <div class="lab-what" id="labWhat">👉 Empieza con <b>📱 Abrir pantalla</b>.</div>
+  </div>
+
+  <h3>¿Qué staleTime pongo?</h3>
+  <div class="tw"><table>
+    <tr><th>Tipo de dato</th><th>staleTime sugerido</th><th>Por qué</th></tr>
+    <tr><td>Lista de países, configuración</td><td><code>Infinity</code></td><td>Casi nunca cambia.</td></tr>
+    <tr><td>Perfil del usuario</td><td>5 minutos</td><td>Cambia poco, y cuando el usuario lo edita tú lo actualizas.</td></tr>
+    <tr><td>Lista de noticias</td><td>30 s a 2 min</td><td>Equilibrio entre datos al día y pocas peticiones.</td></tr>
+    <tr><td>Saldo, precios en vivo</td><td>0 + <code>refetchInterval</code></td><td>Tiene que estar siempre al día.</td></tr>
+  </table></div>
+  <div class="bx res"><ul><li>fresh: se usa la caché sin preguntar. stale: se muestra la caché y se actualiza en la siguiente oportunidad.</li><li>inactive: nadie lo usa; se borra al pasar el gcTime.</li><li>Elegir el staleTime es una decisión: ¿qué tan seguido cambia este dato?</li></ul></div>
+  <div class="mcq" data-q="c1"></div>
+  <button class="btn donebtn" data-done="cache">Marcar como completado</button>
+</div></section>
+
+<!-- ================= REFETCH ================= -->
+<section id="refetch" data-track><div class="wrap">
+  <span class="lvl lv2">🔵 Nivel 2 · Intermedio</span>
+  <h2>Recargas automáticas y peticiones compartidas</h2>
+  <div class="bx frase">TanStack Query actualiza los datos <b>viejos</b> en momentos clave (abrir pantalla, volver a la app, recuperar internet) y <b>nunca</b> hace dos peticiones iguales al mismo tiempo.</div>
+  <p>Tú no tienes que decir “recarga ahora”. TanStack Query aprovecha cuatro momentos naturales para actualizar los datos que ya están viejos:</p>
+  <div class="grid g2">
+    <div class="card">🧩 <b>refetchOnMount</b><br>Aparece en pantalla un componente que usa el dato.</div>
+    <div class="card">👁️ <b>refetchOnWindowFocus</b><br>El usuario regresa a la pestaña o a la app.</div>
+    <div class="card">📶 <b>refetchOnReconnect</b><br>Vuelve la conexión a internet.</div>
+    <div class="card">⏱️ <b>refetchInterval</b><br>Cada cierto tiempo (solo si lo configuras).</div>
+  </div>
+  <p>Y hay algo más: la <b>deduplicación</b>. Si varios componentes piden la misma key al mismo tiempo, solo se hace una petición y todos reciben el resultado.</p>
+  <div data-story="refetch"></div>
+  <div class="bx err">“¡Mi API se llama cada vez que cambio de pestaña!”. No es un bug: con <code>staleTime: 0</code> todo está viejo siempre. La solución es <b>subir el staleTime</b>, no apagar <code>refetchOnWindowFocus</code> en todos lados.</div>
+<script type="text/x-code" data-title="Actualizar cada 5 segundos (polling)">
+const { data } = useQuery({
+  queryKey: ['match', matchId, 'score'],
+  queryFn: () => api.get(`/matches/${matchId}/score`).then(res => res.data),
+  refetchInterval: 5_000, ⟦1⟧
+  refetchIntervalInBackground: false, ⟦2⟧
+});
+</script>
+<ol class="notes">
+  <li>Pide el marcador cada 5 segundos mientras el componente esté en pantalla.</li>
+  <li>Si la app está en segundo plano, deja de pedir (ahorra batería y datos).</li>
+</ol>
+  <div class="bx res"><ul><li>Solo se recargan datos stale; los fresh se respetan.</li><li>Varios componentes, misma key = una sola petición.</li><li>Para datos “en vivo” usa refetchInterval.</li></ul></div>
+  <div class="mcq" data-q="f1"></div>
+  <button class="btn donebtn" data-done="refetch">Marcar como completado</button>
+</div></section>
+
+<!-- ================= MUTATIONS ================= -->
+<section id="mutations" data-track><div class="wrap">
+  <span class="lvl lv2">🔵 Nivel 2 · Intermedio</span>
+  <h2>Guardar datos: useMutation</h2>
+  <div class="bx frase"><code>useQuery</code> es para <b>leer</b>; <code>useMutation</code> es para <b>crear, editar o borrar</b>. Después de guardar, avisas qué datos quedaron viejos con <code>invalidateQueries</code>.</div>
+  <p>Hay una diferencia importante: <code>useQuery</code> se ejecuta solo, en cuanto el componente aparece. <code>useMutation</code> <b>no</b> hace nada hasta que tú llamas a <code>mutate()</code>, normalmente cuando el usuario toca un botón.</p>
+  <p>Después de guardar algo en el servidor, los datos que tienes en caché ya no coinciden. Por ejemplo: das “like”, pero la lista sigue mostrando los likes de antes. La solución más sencilla es <b>invalidar</b>: decirle a TanStack Query “estas queries ya no son verdad”. Él las marca como viejas y, si están en pantalla, las vuelve a pedir.</p>
+  <div data-story="mutation"></div>
+<script type="text/x-code" data-title="useLikeNews.ts">
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+export function useLikeNews() {
+  const queryClient = useQueryClient(); ⟦1⟧
+
+  return useMutation({
+    mutationFn: (id: string) => newsApi.like(id), ⟦2⟧
+    onSuccess: () => { ⟦3⟧
+      queryClient.invalidateQueries({ queryKey: ['news'] }); ⟦4⟧
+    },
+    onError: error => alert(error.message), ⟦5⟧
+  });
+}
+
+// En el componente:
+const like = useLikeNews();
+<button disabled={like.isPending} onClick={() => like.mutate(news.id)}>❤️</button> ⟦6⟧
+</script>
+<ol class="notes">
+  <li><code>useQueryClient</code> te da acceso al QueryClient (el refrigerador) para poder modificar la caché.</li>
+  <li>La función que hace el cambio en el servidor. Recibe lo que le pases a <code>mutate</code>.</li>
+  <li><code>onSuccess</code> se ejecuta cuando el servidor respondió bien.</li>
+  <li>Marcamos como viejas todas las queries que empiezan con <code>'news'</code>. Las que están en pantalla se recargan solas.</li>
+  <li><code>onError</code> se ejecuta si falló. Las mutations <b>no</b> se reintentan por defecto.</li>
+  <li><code>isPending</code> es true mientras se guarda: así desactivas el botón y evitas dobles clics.</li>
+</ol>
+  <h3>¿Invalidar o escribir directo en la caché?</h3>
+  <div class="grid g2">
+    <div class="card"><b>invalidateQueries</b><br>Sencillo y seguro: el servidor manda la información correcta. Cuesta una petición más. <b>Úsalo por defecto.</b></div>
+    <div class="card"><b>setQueryData</b><br>Si la respuesta ya trae el objeto actualizado, lo escribes directo en la caché y te ahorras la petición.</div>
+  </div>
+  <div class="bx err">Usar <code>useQuery</code> para hacer un POST. useQuery se ejecuta solo y se puede repetir (al montar, al volver a la app…): ¡guardarías varias veces lo mismo!</div>
+  <div class="bx res"><ul><li>Leer = useQuery. Escribir = useMutation.</li><li>La mutation se dispara con mutate().</li><li>Después de escribir, invalida las queries afectadas.</li></ul></div>
+  <div class="mcq" data-q="m1"></div>
+  <button class="btn donebtn" data-done="mutations">Marcar como completado</button>
+</div></section>
+
+<!-- ================= DEPENDIENTES ================= -->
+<section id="dependientes" data-track><div class="wrap">
+  <span class="lvl lv2">🔵 Nivel 2 · Intermedio</span>
+  <h2>enabled, select y queries dependientes</h2>
+  <div class="bx frase"><code>enabled: false</code> pone una query “en pausa” hasta que tengas lo que necesita. <code>select</code> transforma los datos solo para un componente.</div>
+  <h3>enabled y queries dependientes</h3>
+  <p>A veces una query necesita el resultado de otra. Ejemplo: primero necesitas al usuario y, con su <code>id</code>, sus noticias guardadas. Si pides las noticias guardadas antes de tener el id, harías una petición a <code>/users/undefined/saved</code>. Con <code>enabled</code> le dices: “no te ejecutes hasta que esto sea true”.</p>
+  <div data-story="dependiente"></div>
+<script type="text/x-code" data-title="Query dependiente">
+const { data: user } = useQuery({ queryKey: ['me'], queryFn: getMe }); ⟦1⟧
+
+const saved = useQuery({
+  queryKey: ['news', 'saved', user?.id], ⟦2⟧
+  queryFn: () => newsApi.saved(user!.id),
+  enabled: !!user?.id, ⟦3⟧
+});
+</script>
+<ol class="notes">
+  <li>Primera query: el usuario actual.</li>
+  <li>El id del usuario va en la key (regla de oro: todo lo que usa la queryFn va en la key).</li>
+  <li><code>!!user?.id</code> convierte el id en true/false. Mientras no exista, la query espera sin hacer nada.</li>
+</ol>
+  <div class="bx info">Mientras <code>enabled</code> es false, la query está en <code>status: 'pending'</code> pero <code>fetchStatus: 'idle'</code>. Por eso <code>isPending</code> es true, pero <code>isLoading</code> es false. Si muestras un spinner con <code>isPending</code>, ¡podría quedarse girando para siempre!</div>
+  <h3>select: tomar solo lo que necesitas</h3>
+  <p><code>select</code> recibe los datos de la caché y regresa una versión transformada <b>solo para ese componente</b>. La caché no cambia. Además, el componente solo se vuelve a dibujar si el resultado de select cambia.</p>
+<script type="text/x-code" data-title="select">
+const { data: titles } = useQuery({
+  queryKey: ['news'],
+  queryFn: fetchNews,
+  select: news => news.map(n => n.title), ⟦1⟧
+});
+</script>
+<ol class="notes"><li>Este componente solo recibe un array de títulos. Otro componente que use <code>['news']</code> sigue recibiendo las noticias completas.</li></ol>
+  <div class="bx an"><code>select</code> es como pedir la misma pizza que todos, pero tú solo te comes las rebanadas de pepperoni. La pizza de la mesa no cambia.</div>
+  <div class="bx res"><ul><li>enabled controla si la query puede ejecutarse.</li><li>Queries dependientes: la segunda usa enabled con el resultado de la primera.</li><li>select transforma sin tocar la caché.</li></ul></div>
+  <div class="mcq" data-q="d1"></div>
+  <button class="btn donebtn" data-done="dependientes">Marcar como completado</button>
+</div></section>
+
+<!-- ================= OPTIMISTIC ================= -->
+<section id="optimistic" data-track><div class="wrap">
+  <span class="lvl lv3">🟠 Nivel 3 · Avanzado</span>
+  <h2>Actualizaciones optimistas</h2>
+  <div class="bx frase">Cambias la pantalla <b>antes</b> de que el servidor responda (siendo “optimista”), y si algo sale mal, <b>regresas</b> todo como estaba.</div>
+  <p>Normalmente, cuando el usuario borra algo, la app espera la respuesta del servidor y luego actualiza la pantalla. Eso puede tardar uno o dos segundos y se siente lento. Con una actualización optimista, el elemento desaparece <b>al instante</b>. Como casi siempre el servidor dice “ok”, el usuario siente la app rapidísima.</p>
+  <p>Pero hay que estar preparados por si falla. La receta tiene 4 pasos:</p>
+  <ol class="steps">
+    <li><b>Cancelar</b> recargas en curso, para que no sobrescriban tu cambio.</li>
+    <li><b>Tomar una foto</b> de cómo estaban los datos (el “snapshot”).</li>
+    <li><b>Cambiar la caché</b> con el resultado esperado → la pantalla se actualiza ya.</li>
+    <li>Si el servidor falla: <b>restaurar la foto</b> (rollback).</li>
+  </ol>
+  <div class="bx an">Como WhatsApp: tu mensaje aparece al instante con un reloj 🕓. Si no se pudo enviar, aparece un ❗ y puedes reintentar. No esperas a que el servidor confirme para verlo en tu chat.</div>
+  <div data-story="optimista"></div>
+<script type="text/x-code" data-title="Borrar con actualización optimista">
+const queryClient = useQueryClient();
+const key = ['news', 'saved'];
+
+const removeSaved = useMutation({
+  mutationFn: (id: string) => api.delete(`/saved/${id}`),
+
+  onMutate: async id => { ⟦1⟧
+    await queryClient.cancelQueries({ queryKey: key }); ⟦2⟧
+    const previous = queryClient.getQueryData<Saved[]>(key); ⟦3⟧
+    queryClient.setQueryData<Saved[]>(key, old => old?.filter(n => n.id !== id)); ⟦4⟧
+    return { previous }; ⟦5⟧
+  },
+
+  onError: (_error, _id, context) => {
+    queryClient.setQueryData(key, context?.previous); ⟦6⟧
+  },
+
+  onSettled: () => {
+    queryClient.invalidateQueries({ queryKey: key }); ⟦7⟧
+  },
+});
+</script>
+<ol class="notes">
+  <li><code>onMutate</code> se ejecuta <b>antes</b> de enviar la petición. Aquí va la magia.</li>
+  <li>Paso 1: cancelar recargas que estén en camino. Si llegaran después, pisarían tu cambio con datos viejos.</li>
+  <li>Paso 2: la foto. Guardamos cómo estaba la lista.</li>
+  <li>Paso 3: quitamos el elemento de la caché. La pantalla se actualiza de inmediato.</li>
+  <li>Lo que regreses aquí llega a <code>onError</code> y <code>onSettled</code> como <code>context</code>.</li>
+  <li>Paso 4: si falló, restauramos la foto. El elemento vuelve a aparecer.</li>
+  <li><code>onSettled</code> corre siempre al final (éxito o error). Invalidamos para asegurarnos de que la caché coincide con el servidor.</li>
+</ol>
+  <h3>🧪 Pruébalo tú</h3>
+  <div class="lab">
+    <label style="display:flex;gap:8px;align-items:center;font-size:.92rem"><input type="checkbox" id="optFail"> Simular que el servidor falla</label>
+    <div class="btns"><input type="text" id="optIn" placeholder="Título de la noticia…" value="Nuevo museo de ciencia"><button class="btn p" id="optAdd">Guardar</button></div>
+    <div id="optList"></div>
+    <div class="lab-what" id="optWhat">Guarda una noticia y observa: aparece al instante (punteada) mientras el servidor responde.</div>
+  </div>
+  <div class="bx info">Hay una forma más sencilla cuando solo un componente muestra el cambio: usar <code>variables</code> e <code>isPending</code> de la mutation para pintar el elemento temporal, sin tocar la caché. Empieza por esa si te parece más fácil.</div>
+  <div class="bx res"><ul><li>Optimista = actualizar la UI antes de la respuesta.</li><li>Receta: cancelar → foto → cambiar → restaurar si falla.</li><li>onSettled + invalidate deja todo sincronizado al final.</li></ul></div>
+  <div class="mcq" data-q="o1"></div>
+  <button class="btn donebtn" data-done="optimistic">Marcar como completado</button>
+</div></section>
+
+<!-- ================= PAGINACION ================= -->
+<section id="paginacion" data-track><div class="wrap">
+  <span class="lvl lv3">🟠 Nivel 3 · Avanzado</span>
+  <h2>Paginación y scroll infinito</h2>
+  <div class="bx frase">Para páginas con botones (1, 2, 3) usa <code>useQuery</code> con la página en la key. Para “cargar más” al hacer scroll usa <code>useInfiniteQuery</code>.</div>
+  <h3>Opción 1: paginación con botones</h3>
+  <p>Cada página es una query diferente, porque la página va en la key: <code>['news', { page: 2 }]</code>. El truco es <code>placeholderData: keepPreviousData</code>: mientras llega la página nueva, se sigue mostrando la anterior, así la pantalla no “parpadea” con un skeleton.</p>
+<script type="text/x-code" data-title="Paginación con botones">
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+
+const [page, setPage] = useState(1); ⟦1⟧
+const { data, isPlaceholderData } = useQuery({
+  queryKey: ['news', { page }], ⟦2⟧
+  queryFn: () => newsApi.list({ page }),
+  placeholderData: keepPreviousData, ⟦3⟧
+});
+
+<button disabled={isPlaceholderData} onClick={() => setPage(p => p + 1)}>Siguiente</button> ⟦4⟧
+</script>
+<ol class="notes">
+  <li>La página actual es estado local del componente.</li>
+  <li>La página va en la key: página 1 y página 2 se guardan por separado.</li>
+  <li>Mientras carga la página nueva, muestra la anterior.</li>
+  <li><code>isPlaceholderData</code> es true mientras ves la página anterior “prestada”: desactivamos el botón.</li>
+</ol>
+  <h3>Opción 2: scroll infinito</h3>
+  <p><code>useInfiniteQuery</code> guarda <b>una sola</b> query que contiene <b>un array de páginas</b>. Cada vez que llamas a <code>fetchNextPage()</code> se agrega una página al final.</p>
+  <div data-story="infinite"></div>
+<script type="text/x-code" data-title="useInfiniteQuery + FlatList (React Native)">
+const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+  queryKey: ['news', 'feed'],
+  queryFn: ({ pageParam }) => newsApi.list({ page: pageParam }), ⟦1⟧
+  initialPageParam: 1, ⟦2⟧
+  getNextPageParam: (lastPage, allPages, lastPageParam) => ⟦3⟧
+    lastPage.length === 0 ? undefined : lastPageParam + 1,
+});
+
+const items = data?.pages.flat() ?? []; ⟦4⟧
+
+<FlatList
+  data={items}
+  renderItem={({ item }) => <NewsCard news={item} />}
+  onEndReached={() => hasNextPage && !isFetchingNextPage && fetchNextPage()} ⟦5⟧
+/>
+</script>
+<ol class="notes">
+  <li>Tu función recibe <code>pageParam</code>: qué página pedir.</li>
+  <li>La primera página. Es obligatorio en v5.</li>
+  <li>Calcula cuál es la siguiente página. Si regresas <code>undefined</code>, significa “ya no hay más” y <code>hasNextPage</code> será false.</li>
+  <li><code>data.pages</code> es un array de arrays: <code>[[1..10],[11..20]]</code>. Con <code>flat()</code> lo conviertes en una sola lista.</li>
+  <li>Cuando el usuario llega al final, pedimos la siguiente página (solo si hay más y no estamos pidiendo ya).</li>
+</ol>
+  <div class="bx res"><ul><li>Botones de páginas: useQuery + página en la key + keepPreviousData.</li><li>Scroll infinito: useInfiniteQuery, data.pages y fetchNextPage.</li><li>getNextPageParam regresa undefined cuando ya no hay más.</li></ul></div>
+  <div class="mcq" data-q="g1"></div>
+  <button class="btn donebtn" data-done="paginacion">Marcar como completado</button>
+</div></section>
+
+<!-- ================= RETRY ================= -->
+<section id="retry" data-track><div class="wrap">
+  <span class="lvl lv3">🟠 Nivel 3 · Avanzado</span>
+  <h2>Reintentos, cancelar peticiones y precargar</h2>
+  <h3>🔁 Reintentos</h3>
+  <div class="bx frase">Si una petición falla, TanStack Query la reintenta 3 veces, esperando cada vez un poco más (1 s, 2 s, 4 s…).</div>
+  <p>Las redes fallan: un túnel, un elevador, un servidor saturado por un segundo. Por eso TanStack Query no se rinde a la primera. Espera cada vez el doble (máximo 30 s) para no saturar al servidor. A esto se le llama <b>backoff exponencial</b>.</p>
+  <div data-story="retry"></div>
+<script type="text/x-code" data-title="No reintentar errores que no se arreglan solos">
+import { isAxiosError } from 'axios';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error) => { ⟦1⟧
+        if (isAxiosError(error) && error.response && error.response.status < 500) {
+          return false; ⟦2⟧
+        }
+        return failureCount < 3; ⟦3⟧
+      },
+    },
+  },
+});
+</script>
+<ol class="notes">
+  <li><code>retry</code> también puede ser una función que decide si vale la pena reintentar.</li>
+  <li>Errores 4xx (404 no existe, 401 sin permiso) no se arreglan reintentando: nos rendimos de inmediato.</li>
+  <li>Para errores del servidor (500) o de red, intentamos hasta 3 veces.</li>
+</ol>
+  <h3>✋ Cancelar peticiones</h3>
+  <p>TanStack Query le pasa a tu queryFn un <code>signal</code>. Si la query deja de necesitarse (por ejemplo, el usuario escribe rápido en un buscador y la búsqueda anterior ya no importa), la petición se cancela. Solo tienes que pasárselo a Axios:</p>
+<script type="text/x-code" data-title="Buscador que cancela peticiones viejas">
+const { data } = useQuery({
+  queryKey: ['news', 'search', term],
+  queryFn: ({ signal }) => ⟦1⟧
+    api.get('/news/search', { params: { q: term }, signal }).then(res => res.data), ⟦2⟧
+  enabled: term.length > 2, ⟦3⟧
+});
+</script>
+<ol class="notes">
+  <li>Recibimos el <code>signal</code> que nos da TanStack Query.</li>
+  <li>Se lo pasamos a Axios. Si TQ lo cancela, Axios aborta la petición.</li>
+  <li>Solo buscamos con 3 letras o más.</li>
+</ol>
+  <h3>⚡ Precargar (prefetch)</h3>
+  <p>Si sabes que el usuario probablemente va a abrir algo, puedes pedirlo <b>antes</b>. Cuando por fin lo abra, ya estará en caché y aparecerá al instante.</p>
+  <div data-story="prefetch"></div>
+<script type="text/x-code" data-title="Precargar al presionar una tarjeta">
+const queryClient = useQueryClient();
+
+<NewsCard
+  onPressIn={() => queryClient.prefetchQuery({ ⟦1⟧
+    queryKey: ['news', 'detail', news.id],
+    queryFn: () => newsApi.detail(news.id),
+  })}
+  onPress={() => navigation.navigate('Detail', { id: news.id })} ⟦2⟧
+/>
+</script>
+<ol class="notes">
+  <li>Al empezar a presionar (o al pasar el mouse en web) ya pedimos el detalle.</li>
+  <li>Al soltar navegamos. La pantalla de detalle usa la misma key y encuentra los datos listos.</li>
+</ol>
+  <div class="bx res"><ul><li>3 reintentos por defecto, con espera creciente.</li><li>Pasa el signal a Axios para poder cancelar.</li><li>prefetchQuery adelanta datos que el usuario probablemente va a pedir.</li></ul></div>
+  <div class="mcq" data-q="t1"></div>
+  <button class="btn donebtn" data-done="retry">Marcar como completado</button>
+</div></section>
+
+<!-- ================= ORGANIZAR ================= -->
+<section id="organizar" data-track><div class="wrap">
+  <span class="lvl lv4">🔴 Nivel 4 · Experto</span>
+  <h2>Organizar un proyecto real</h2>
+  <div class="bx frase">Centraliza tus keys en una <b>key factory</b> y tus queries en <b>queryOptions</b>. Así 50 pantallas usan siempre las mismas etiquetas, sin errores de dedo.</div>
+  <p>Cuando tu app crece, el problema ya no es usar <code>useQuery</code>, sino que todos en el equipo usen <b>las mismas keys</b>. Si alguien escribe <code>['new']</code> en lugar de <code>['news']</code>, la invalidación deja de funcionar y nadie entiende por qué. La solución: un solo archivo por feature que define todas las keys y queries.</p>
+  <div class="folder"><b>src/</b>
+├─ <i>api/</i>client.ts          <u># Axios: instancia + interceptors</u>
+├─ <i>store/</i>useUiStore.ts    <u># Zustand: filtros, tema, modales</u>
+└─ <i>features/</i>news/
+   ├─ api.ts               <u># newsApi.list / detail / like</u>
+   ├─ queries.ts           <u># keys + queryOptions + hooks de lectura</u>
+   ├─ mutations.ts         <u># hooks de escritura + invalidación</u>
+   └─ components/          <u># pantallas y componentes</u></div>
+<script type="text/x-code" data-title="features/news/queries.ts">
+import { queryOptions, useQuery } from '@tanstack/react-query';
+
+export const newsKeys = { ⟦1⟧
+  all: ['news'] as const,
+  lists: () => [...newsKeys.all, 'list'] as const,
+  list: (category: string) => [...newsKeys.lists(), { category }] as const,
+  detail: (id: string) => [...newsKeys.all, 'detail', id] as const,
+};
+
+export const newsDetailOptions = (id: string) => ⟦2⟧
+  queryOptions({
+    queryKey: newsKeys.detail(id),
+    queryFn: () => newsApi.detail(id),
+    staleTime: 5 * 60_000,
+  });
+
+export const useNewsDetail = (id: string) => useQuery(newsDetailOptions(id)); ⟦3⟧
+
+queryClient.prefetchQuery(newsDetailOptions('42')); ⟦4⟧
+queryClient.getQueryData(newsDetailOptions('42').queryKey); ⟦5⟧
+</script>
+<ol class="notes">
+  <li><b>Key factory:</b> funciones que fabrican las keys. Nadie escribe arrays a mano; todos llaman a <code>newsKeys.detail(id)</code>.</li>
+  <li><b>queryOptions</b> junta key + función + opciones en un objeto reutilizable y con tipos de TypeScript.</li>
+  <li>Un hook pequeño para las pantallas. La pantalla no sabe nada de keys ni de Axios.</li>
+  <li>El mismo objeto sirve para precargar…</li>
+  <li>…y para leer la caché. TypeScript sabe que el resultado es una <code>News</code>.</li>
+</ol>
+  <div class="bx an">Si vienes de Android: <code>newsApi</code> es tu servicio de Retrofit, <code>queries.ts</code> es tu Repository con caché, y la pantalla es la UI que observa un Flow.</div>
+  <div class="bx res"><ul><li>Una carpeta por feature con api, queries y mutations.</li><li>Key factory = cero errores de dedo en las keys.</li><li>queryOptions = una definición reutilizable en todos lados.</li></ul></div>
+  <div class="mcq" data-q="a1"></div>
+  <button class="btn donebtn" data-done="organizar">Marcar como completado</button>
+</div></section>
+
+<!-- ================= REACT NATIVE ================= -->
+<section id="reactnative" data-track><div class="wrap">
+  <span class="lvl lv4">🔴 Nivel 4 · Experto</span>
+  <h2>TanStack Query en React Native</h2>
+  <div class="bx frase">En el navegador, TanStack Query detecta solo cuándo vuelves a la pestaña o recuperas internet. En React Native <b>tienes que conectarlo tú</b> con <code>AppState</code> y <code>NetInfo</code>.</div>
+  <p>Todo lo que aprendiste funciona igual en React Native. Solo hay una diferencia: en web existen los eventos del navegador “la pestaña está visible” y “hay internet”. En el celular esos eventos no existen, así que <code>refetchOnWindowFocus</code> y <code>refetchOnReconnect</code> no funcionan hasta que conectes las piezas.</p>
+  <div data-story="rn"></div>
+<script type="text/x-code" data-title="providers/QueryProvider.tsx">
+import { AppState, type AppStateStatus } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
+import { focusManager, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+onlineManager.setEventListener(setOnline => ⟦1⟧
+  NetInfo.addEventListener(state => setOnline(!!state.isConnected)),
+);
+
+function onAppStateChange(status: AppStateStatus) {
+  focusManager.setFocused(status === 'active'); ⟦2⟧
+}
+
+const queryClient = new QueryClient();
+
+export function QueryProvider({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', onAppStateChange); ⟦3⟧
+    return () => sub.remove();
+  }, []);
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+}
+</script>
+<ol class="notes">
+  <li>Le decimos a TanStack Query cómo saber si hay internet: escuchando a NetInfo. Así funcionan <code>refetchOnReconnect</code> y la pausa de peticiones sin red.</li>
+  <li>Cuando la app vuelve a estar activa, le avisamos que “tiene el foco”. Esto activa <code>refetchOnWindowFocus</code>.</li>
+  <li>Escuchamos los cambios de estado de la app (activa, en segundo plano) y limpiamos al desmontar.</li>
+</ol>
+  <h3>Otros detalles de React Native</h3>
+  <ul>
+    <li><b>Volver a una pantalla del stack:</b> con React Navigation las pantallas no se desmontan al navegar, así que <code>refetchOnMount</code> no se dispara al regresar. Usa <code>useFocusEffect</code> y llama <code>refetch()</code> si lo necesitas.</li>
+    <li><b>Pull to refresh:</b> <code>&lt;FlatList refreshing={isRefetching} onRefresh={refetch} /&gt;</code>. Usa <code>isRefetching</code> para que el control no aparezca en la primera carga.</li>
+    <li><b>Abrir la app sin internet:</b> guarda la caché en el dispositivo con <code>PersistQueryClientProvider</code> y <code>@tanstack/query-async-storage-persister</code>. El gcTime debe ser igual o mayor al tiempo que quieres conservarla.</li>
+  </ul>
+  <div class="bx res"><ul><li>Conecta onlineManager con NetInfo.</li><li>Conecta focusManager con AppState.</li><li>En stacks, usa useFocusEffect para recargar al regresar.</li></ul></div>
+  <div class="mcq" data-q="n1"></div>
+  <button class="btn donebtn" data-done="reactnative">Marcar como completado</button>
+</div></section>
+
+<!-- ================= TESTING ================= -->
+<section id="testing" data-track><div class="wrap">
+  <span class="lvl lv4">🔴 Nivel 4 · Experto</span>
+  <h2>Pruebas (testing)</h2>
+  <div class="bx frase">En cada prueba crea un <b>QueryClient nuevo</b> con <code>retry: false</code>, y envuelve el hook o componente con su Provider.</div>
+  <p>Dos reglas evitan casi todos los problemas: (1) cada prueba usa su propio QueryClient, así la caché de una prueba no contamina a otra; (2) desactiva los reintentos, si no, una prueba de error esperaría varios segundos mientras reintenta.</p>
+<script type="text/x-code" data-title="useNewsDetail.test.tsx">
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react-native';
+
+function createWrapper() {
+  const client = new QueryClient({ ⟦1⟧
+    defaultOptions: { queries: { retry: false } }, ⟦2⟧
+  });
+  return ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+}
+
+test('trae la noticia', async () => {
+  jest.spyOn(newsApi, 'detail').mockResolvedValue({ id: '1', title: 'Hola' }); ⟦3⟧
+  const { result } = renderHook(() => useNewsDetail('1'), { wrapper: createWrapper() });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true)); ⟦4⟧
+  expect(result.current.data?.title).toBe('Hola');
+});
+</script>
+<ol class="notes">
+  <li>Un QueryClient nuevo para esta prueba: caché limpia.</li>
+  <li>Sin reintentos: los errores aparecen de inmediato.</li>
+  <li>Simulamos la respuesta de la API para no depender de internet.</li>
+  <li>Las queries son asíncronas: esperamos a que terminen antes de revisar.</li>
+</ol>
+  <div class="bx info">Para pruebas más realistas usa <b>MSW</b> (Mock Service Worker): intercepta las peticiones HTTP, así pruebas el camino completo hook → queryFn → Axios.</div>
+  <div class="bx res"><ul><li>Un QueryClient por prueba.</li><li>retry: false en pruebas.</li><li>Usa waitFor porque todo es asíncrono.</li></ul></div>
+  <button class="btn donebtn" data-done="testing">Marcar como completado</button>
+</div></section>
+
+<!-- ================= ERRORES ================= -->
+<section id="errores" data-track><div class="wrap">
+  <span class="lvl lv4">🔴 Nivel 4 · Experto</span>
+  <h2>Errores que debes evitar</h2>
+  <p class="lead">Estos son los errores que más se ven en code reviews. Si los evitas, tu código ya está por encima del promedio.</p>
+  <div class="grid g2" id="antis"></div>
+  <button class="btn donebtn" data-done="errores">Marcar como completado</button>
+</div></section>
+
+<!-- ================= QUIZ ================= -->
+<section id="quiz" data-track><div class="wrap">
+  <span class="lvl lvq">🏆 Práctica</span>
+  <h2>Quiz final</h2>
+  <p>Filtra por nivel y responde. Cada respuesta trae su explicación.</p>
+  <div class="btns" id="qzFilter"><button class="btn" data-f="all">Todos</button><button class="btn" data-f="1">🟢 Básico</button><button class="btn" data-f="2">🔵 Intermedio</button><button class="btn" data-f="3">🟠 Avanzado</button><button class="btn" data-f="4">🔴 Experto</button></div>
+  <p>Puntaje: <b id="qzScore">0 / 0</b></p>
+  <div id="qzList"></div>
+  <button class="btn donebtn" data-done="quiz">Marcar como completado</button>
+</div></section>
+
+<!-- ================= CHEAT ================= -->
+<section id="cheat" data-track><div class="wrap">
+  <span class="lvl lvq">📌 Referencia</span>
+  <h2>Hoja de referencia</h2>
+  <div class="tw"><table>
+    <tr><th>Quiero…</th><th>Uso</th></tr>
+    <tr><td>Leer datos</td><td><code>useQuery({ queryKey, queryFn })</code></td></tr>
+    <tr><td>Crear, editar o borrar</td><td><code>useMutation({ mutationFn, onSuccess })</code> + <code>mutate()</code></td></tr>
+    <tr><td>Marcar datos como viejos y recargarlos</td><td><code>queryClient.invalidateQueries({ queryKey })</code></td></tr>
+    <tr><td>Leer lo que hay en caché</td><td><code>queryClient.getQueryData(key)</code></td></tr>
+    <tr><td>Escribir en la caché</td><td><code>queryClient.setQueryData(key, nuevoValor)</code></td></tr>
+    <tr><td>Esperar a tener un dato antes de pedir</td><td><code>enabled: !!id</code></td></tr>
+    <tr><td>Transformar datos para un componente</td><td><code>select: data =&gt; ...</code></td></tr>
+    <tr><td>Paginación con botones</td><td>página en la key + <code>placeholderData: keepPreviousData</code></td></tr>
+    <tr><td>Scroll infinito</td><td><code>useInfiniteQuery</code> + <code>fetchNextPage</code></td></tr>
+    <tr><td>Precargar</td><td><code>queryClient.prefetchQuery(opciones)</code></td></tr>
+    <tr><td>Cancelar peticiones en curso</td><td><code>queryClient.cancelQueries({ queryKey })</code></td></tr>
+    <tr><td>Limpiar todo (cerrar sesión)</td><td><code>queryClient.clear()</code></td></tr>
+  </table></div>
+  <div class="grid g3">
+    <div class="card" style="border-top:4px solid var(--blu)"><b style="color:var(--blu)">🚚 Axios</b><br>¿Cómo hablo con el servidor? URL base, token, timeout, signal.</div>
+    <div class="card" style="border-top:4px solid var(--ora)"><b style="color:var(--ora)">🧊 TanStack Query</b><br>¿Qué datos del servidor tengo, qué tan frescos están y cuándo los actualizo?</div>
+    <div class="card" style="border-top:4px solid var(--cya)"><b style="color:var(--cya)">📋 Zustand</b><br>¿Qué decidió el usuario en la interfaz que varias pantallas necesitan?</div>
+  </div>
+  <a class="big-link" href="tanstack-query-proyecto-guiado.html"><b>🧪 Siguiente paso: el proyecto guiado MiniNews →</b><br>Aplica todo lo que aprendiste construyendo una app completa.</a>
+  <button class="btn donebtn" data-done="cheat">Marcar como completado</button>
+</div></section>
+
+<footer>Plataforma local · TanStack Query v5 · El progreso se guarda en este navegador.</footer>
+</main>
+
+<script>
+/* =================== MOTOR COMPARTIDO =================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+/* ---------- resaltado de código ---------- */
+const TOK = /(\/\/.*|\/\*.*?\*\/|^\s*#.*)|('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)|\b(const|let|var|function|return|import|from|export|default|async|await|if|else|new|true|false|null|undefined|type|as|for|of|try|catch|throw|typeof)\b|\b(useQuery|useMutation|useQueryClient|useInfiniteQuery|useSuspenseQuery|useQueries|queryOptions|infiniteQueryOptions|QueryClient|QueryClientProvider|QueryCache|MutationCache|create|persist|axios|invalidateQueries|setQueryData|setQueriesData|getQueryData|getQueriesData|cancelQueries|prefetchQuery|focusManager|onlineManager|keepPreviousData|npm)\b|(\b\d[\d_]*\b)/g;
+function hl(src) {
+  let out = '', last = 0, m; TOK.lastIndex = 0;
+  while ((m = TOK.exec(src))) {
+    if (m[0] === '') { TOK.lastIndex++; continue; }
+    out += esc(src.slice(last, m.index));
+    const c = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : m[4] ? 'f' : 'n';
+    out += `<span class="tk-${c}">${esc(m[0])}</span>`; last = TOK.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+/* Formato de los snippets:
+   - línea que empieza con "+"  → línea NUEVA (verde)
+   - "⟦n⟧" al final de la línea → marcador que se conecta con la nota n */
+function parseCode(src) {
+  return src.replace(/^\n+|\s+$/g, '').split('\n').map(l => {
+    let add = false; if (l.startsWith('+')) { add = true; l = l.slice(1); }
+    let mark = null; const m = l.match(/\s*⟦(\d+)⟧\s*$/);
+    if (m) { mark = +m[1]; l = l.slice(0, m.index); }
+    return { add, text: l, mark };
+  });
+}
+const plainCode = src => parseCode(src).map(l => l.text).join('\n');
+function buildCode(container, src, title, notes) {
+  const lines = parseCode(src);
+  const body = lines.map((L, i) => `<span class="ln ${L.add ? 'add' : ''}" data-m="${L.mark ?? ''}"><b class="n">${i + 1}</b>${hl(L.text) || ' '}${L.mark ? `<i class="mk" data-m="${L.mark}" title="Ver explicación ${L.mark}">${L.mark}</i>` : ''}</span>`).join('');
+  container.classList.add('codewrap');
+  container.innerHTML = `<div class="code"><div class="hd"><span>${esc(title || 'código')}</span><button class="cp">Copiar</button></div><pre>${body}</pre></div>` +
+    (notes && notes.length ? `<p class="notes-h">👇 Toca un número (en el código o aquí) para resaltar la línea y leer qué hace.</p><ol class="notes">${notes.map((n, i) => `<li data-m="${i + 1}"><span class="nn">${i + 1}</span>${n}</li>`).join('')}</ol>` : '');
+  const raw = lines.map(l => l.text).join('\n');
+  $('.cp', container).onclick = e => {
+    const done = () => { e.target.textContent = '¡Copiado!'; setTimeout(() => e.target.textContent = 'Copiar', 1300); };
+    navigator.clipboard ? navigator.clipboard.writeText(raw).then(done, done) : done();
+  };
+  const focus = m => {
+    $$('.ln', container).forEach(l => l.classList.toggle('focus', l.dataset.m === String(m)));
+    $$('.notes li', container).forEach(li => li.classList.toggle('on', li.dataset.m === String(m)));
+  };
+  $$('.notes li', container).forEach(li => { li.onmouseenter = () => focus(li.dataset.m); li.onclick = () => focus(li.dataset.m); });
+  $$('.mk', container).forEach(k => k.onclick = () => { focus(k.dataset.m); $(`.notes li[data-m="${k.dataset.m}"]`, container)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+}
+
+/* ---------- animaciones narradas (story player) ---------- */
+const ACT = {
+  zs: ['📋', 'Zustand', 'estado de la UI', 'var(--cya)'],
+  ui: ['📱', 'Pantalla', 'tu componente', 'var(--pur)'],
+  tq: ['🧊', 'TanStack Query', 'caché inteligente', 'var(--ora)'],
+  ax: ['🚚', 'Axios', 'mensajero HTTP', 'var(--blu)'],
+  api: ['🌐', 'Servidor', 'la API', 'var(--grn)']
+};
+const NEWS = ['Banxico mantiene tasas', 'Nuevo tren en Toluca', 'Récord en el maratón', 'IA en hospitales', 'Festival en Morelia', 'Sube el turismo'];
+const SCR = {
+  off: '<div class="ph-muted">📴 Pantalla cerrada</div>',
+  skel: (n = 4) => '<div class="ph-sk"></div>'.repeat(n),
+  list: (n = 4, note = '', from = 0) => (note ? `<div class="ph-note">${note}</div>` : '') + NEWS.slice(from, from + n).map(t => `<div class="ph-card">📰 ${t}</div>`).join(''),
+  items: (arr, note = '') => (note ? `<div class="ph-note">${note}</div>` : '') + arr.map(t => typeof t === 'string' ? `<div class="ph-card">${t}</div>` : `<div class="ph-card ${t[1] || ''}">${t[0]}</div>`).join(''),
+  err: (m = 'No se pudieron cargar las noticias') => `<div class="ph-err">😕 ${m}</div><span class="ph-btn">Reintentar</span>`,
+  text: h => `<div style="padding:6px 2px">${h}</div>`
+};
+const UPD = '<span class="ph-spin"></span> actualizando en segundo plano…';
+function B(status, fetch) {
+  const y = v => v ? '✅' : '❌';
+  const isPending = status === 'pending', isFetching = fetch === 'fetching';
+  return `status: <b>${status}</b> · fetchStatus: <b>${fetch}</b><br>isPending ${y(isPending)} · isLoading ${y(isPending && isFetching)} · isFetching ${y(isFetching)} · isError ${y(status === 'error')}`;
+}
+function mountStory(el, S) {
+  if (!S) { el.innerHTML = '<p>Animación no encontrada</p>'; return; }
+  const F = S.frames; let i = 0, auto = false, playing = 0; const seen = new Set([0]);
+  el.classList.add('story');
+  el.innerHTML = `
+    <div class="st-head"><b>🎬 ${S.title}</b><div class="st-meta"><span class="st-clock"></span><span class="st-count"></span></div></div>
+    <div class="st-stage"><div class="st-actors" style="grid-template-columns:repeat(${S.actors.length},1fr)">
+      ${S.actors.map(k => `<div class="st-act" data-k="${k}" style="--c:${ACT[k][3]}"><span class="ic">${ACT[k][0]}</span><b>${ACT[k][1]}</b><small>${ACT[k][2]}</small></div>`).join('')}
+    </div></div>
+    ${S.noPanels ? '' : `<div class="st-panels"><div class="st-panel"><small>📱 Lo que ve el usuario</small><div class="ph st-screen"></div></div><div class="st-panel"><small>🗄️ ${S.cacheTitle || 'Caché de TanStack Query'}</small><div class="st-rows"></div><div class="st-badges"></div></div></div>`}
+    <div class="st-text"><span class="st-num">1</span><div></div></div>
+    <div class="st-ctrl"><button data-c="reset" title="Volver al inicio">⏮</button><button data-c="prev">◀ Anterior</button><button data-c="next" class="go">Siguiente ▶</button><button data-c="auto">⏯ Reproducir todo</button><div class="st-dots">${F.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>`;
+  const stateAt = n => { const s = { screen: '', cache: [], badges: '', clock: '' }; for (let k = 0; k <= n; k++) ['screen', 'cache', 'badges', 'clock'].forEach(p => { if (F[k][p] !== undefined) s[p] = F[k][p]; }); return s; };
+  function draw(animate) {
+    const f = F[i], st = stateAt(i), token = ++playing;
+    $$('.st-bub', el).forEach(b => b.remove()); $$('.st-pk', el).forEach(p => p.remove());
+    $$('.st-act', el).forEach(a => {
+      const k = a.dataset.k;
+      a.classList.toggle('dim', !!f.on && !f.on.includes(k));
+      a.classList.toggle('hot', !!f.hot && f.hot.includes(k));
+      if (f.say && f.say[k]) { const b = document.createElement('div'); b.className = 'st-bub'; b.innerHTML = f.say[k]; a.appendChild(b); }
+    });
+    if (!S.noPanels) {
+      $('.st-screen', el).innerHTML = st.screen || '<div class="ph-muted">—</div>';
+      $('.st-rows', el).innerHTML = st.cache.length ? st.cache.map(r => `<div class="st-row"><span class="stb ${r[1]}">${r[1] === 'pending' ? 'sin datos' : r[1]}</span><span class="k">${esc(r[0])}</span><em>${r[2] || ''}</em></div>`).join('') : `<div class="st-empty">${S.cacheEmpty || 'Vacía: todavía no hay nada guardado'}</div>`;
+      $('.st-badges', el).innerHTML = st.badges || '';
+    }
+    $('.st-clock', el).textContent = st.clock || '';
+    $('.st-count', el).textContent = `Paso ${i + 1} de ${F.length}`;
+    $('.st-num', el).textContent = i + 1;
+    $('.st-text>div', el).innerHTML = f.text; $('.st-text>div', el).style.animation = 'none'; void $('.st-text>div', el).offsetWidth; $('.st-text>div', el).style.animation = '';
+    $$('.st-dots i', el).forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('seen', seen.has(k)); });
+    $('[data-c=prev]', el).disabled = i === 0; $('[data-c=next]', el).disabled = i === F.length - 1;
+    if (animate && f.move) playMoves(f.move, token);
+  }
+  async function playMoves(moves, token) {
+    for (const mv of moves) { if (token !== playing) return; await packet(...mv); }
+  }
+  function packet(a, b, label, kind) {
+    return new Promise(res => {
+      const stage = $('.st-stage', el), A = $(`.st-act[data-k="${a}"]`, el), Bb = $(`.st-act[data-k="${b}"]`, el);
+      if (!A || !Bb) return res();
+      const pk = document.createElement('div');
+      pk.className = 'st-pk ' + (kind || (S.actors.indexOf(b) < S.actors.indexOf(a) ? 'back' : ''));
+      pk.innerHTML = `<i></i>${label ? `<span>${esc(label)}</span>` : ''}`;
+      stage.appendChild(pk);
+      const sr = stage.getBoundingClientRect(), ar = A.getBoundingClientRect(), br = Bb.getBoundingClientRect();
+      pk.style.top = (ar.bottom - sr.top + 6) + 'px';
+      const w = pk.offsetWidth;
+      let x1 = ar.left + ar.width / 2 - sr.left - w / 2, x2 = br.left + br.width / 2 - sr.left - w / 2;
+      const clamp = x => Math.max(0, Math.min(x, sr.width - w)); x1 = clamp(x1); x2 = clamp(x2);
+      const anim = pk.animate([{ transform: `translateX(${x1}px)` }, { transform: `translateX(${x2}px)` }], { duration: 950, easing: 'ease-in-out', fill: 'forwards' });
+      anim.onfinish = () => { Bb.classList.remove('hit'); void Bb.offsetWidth; Bb.classList.add('hit'); setTimeout(() => { pk.remove(); res(); }, 260); };
+    });
+  }
+  const go = (n, animate = true) => { if (n < 0 || n >= F.length) return; i = n; seen.add(n); draw(animate); };
+  async function autoplay() {
+    auto = !auto; $('[data-c=auto]', el).textContent = auto ? '⏸ Pausa' : '⏯ Reproducir todo';
+    if (auto && i === F.length - 1) go(0);
+    while (auto) {
+      const f = F[i]; await sleep(2600 + (f.move ? f.move.length * 1250 : 0));
+      if (!auto) break;
+      if (i >= F.length - 1) { auto = false; $('[data-c=auto]', el).textContent = '⏯ Reproducir todo'; break; }
+      go(i + 1);
+    }
+  }
+  $$('.st-ctrl button', el).forEach(b => b.onclick = () => {
+    const c = b.dataset.c;
+    if (c !== 'auto' && auto) { auto = false; $('[data-c=auto]', el).textContent = '⏯ Reproducir todo'; }
+    if (c === 'next') go(i + 1); if (c === 'prev') go(i - 1, false); if (c === 'reset') go(0); if (c === 'auto') autoplay();
+  });
+  $$('.st-dots i', el).forEach(d => d.onclick = () => go(+d.dataset.k));
+  draw(false);
+}
+
+</script>
+<script>
+/* ================= ANIMACIONES DE LA ACADEMIA ================= */
+const STORIES = {
+  sinTQ: { title: 'Sin TanStack Query: todo se pide otra vez', actors: ['ui', 'ax', 'api'], cacheTitle: 'Memoria guardada', cacheEmpty: '🤷 No hay caché: cada componente guarda sus datos en su propio useState', frames: [
+    { text: 'El usuario abre la pantalla de <b>Noticias</b>. El componente tiene un <code>useEffect</code> que pide los datos al aparecer.', on: ['ui'], say: { ui: '¡Necesito noticias!' }, screen: SCR.skel() },
+    { text: 'El componente llama a Axios y Axios viaja al servidor. Mientras tanto, el usuario ve un skeleton.', move: [['ui', 'ax', 'GET /news'], ['ax', 'api', 'GET /news']] },
+    { text: 'Llega la respuesta. La guardamos en un <code>useState</code> del componente y se muestran las noticias. Hasta aquí, todo bien.', move: [['api', 'ax', '200 OK'], ['ax', 'ui', '4 noticias']], screen: SCR.list() },
+    { text: 'El usuario va a la pantalla de <b>Perfil</b>. El componente de noticias desaparece (se <b>desmonta</b>) y su <code>useState</code> se pierde con él.', on: ['ui'], say: { ui: 'Me desmontaron… perdí mis datos 😢' }, screen: SCR.off },
+    { text: 'Regresa a <b>Noticias</b> unos segundos después: otra vez skeleton y otra vez la misma petición, aunque los datos no cambiaron.', move: [['ui', 'ax', 'GET /news'], ['ax', 'api', 'otra vez…']], say: { api: '¿Otra vez lo mismo? 🙄' }, screen: SCR.skel() },
+    { text: 'Y si 3 componentes (encabezado, lista y contador) necesitan las noticias, cada uno hace <b>su propia</b> petición: 3 viajes para el mismo dato.', move: [['ui', 'api', 'GET #1'], ['ui', 'api', 'GET #2'], ['ui', 'api', 'GET #3']], say: { api: '3 peticiones iguales 😩' } }
+  ] },
+  conTQ: { title: 'Con TanStack Query: se pide una vez y se reutiliza', actors: ['ui', 'tq', 'ax', 'api'], frames: [
+    { text: 'El usuario abre <b>Noticias</b>. El componente llama a <code>useQuery({ queryKey: [\'news\'] })</code>. En vez de ir directo al servidor, le pregunta a TanStack Query.', on: ['ui', 'tq'], move: [['ui', 'tq', "['news']"]], screen: SCR.skel() },
+    { text: 'TanStack Query revisa su caché buscando la etiqueta <code>[\'news\']</code>. No hay nada, así que hay que pedirla.', on: ['tq'], hot: ['tq'], say: { tq: '¿Tengo ["news"]? No 🤔' }, cache: [["['news']", 'fetching', 'pidiendo…']] },
+    { text: 'TanStack Query ejecuta tu <code>queryFn</code>, que usa Axios para ir al servidor.', move: [['tq', 'ax', 'queryFn()'], ['ax', 'api', 'GET /news']] },
+    { text: 'La respuesta regresa y TanStack Query la <b>guarda en su caché</b>, con la etiqueta y la hora en que llegó. Queda marcada como <b>fresh</b> (fresca).', move: [['api', 'ax', '200 OK'], ['ax', 'tq', '4 noticias']], cache: [["['news']", 'fresh', '4 noticias · hace 0 s']] },
+    { text: 'TanStack Query le entrega los datos al componente y la pantalla los muestra.', move: [['tq', 'ui', 'data']], screen: SCR.list() },
+    { text: 'El usuario va a <b>Perfil</b>. El componente se desmonta, pero los datos <b>no viven en el componente</b>: siguen en la caché, marcados como inactivos.', screen: SCR.off, cache: [["['news']", 'inactive', 'nadie la usa ahora']], say: { tq: 'Lo guardo por si regresas 😉' } },
+    { text: 'Regresa a <b>Noticias</b>: TanStack Query ya tiene <code>[\'news\']</code> y la entrega <b>al instante</b>. Sin skeleton y sin ir al servidor.', move: [['ui', 'tq', "['news']"], ['tq', 'ui', '⚡ al instante']], say: { tq: '¡La tengo! Toma ⚡' }, screen: SCR.list(), cache: [["['news']", 'fresh', '4 noticias']] },
+    { text: 'Si 3 componentes piden <code>[\'news\']</code> al mismo tiempo, TanStack Query hace <b>una sola</b> petición y reparte el resultado a los tres.', move: [['tq', 'api', 'GET (solo 1)']], say: { tq: '1 viaje para los 3 👌', api: 'Solo 1 petición 😌' } }
+  ] },
+  restaurante: { title: 'Las 3 librerías trabajando juntas', actors: ['zs', 'ui', 'tq', 'ax', 'api'], frames: [
+    { text: 'El usuario toca el filtro <b>Deportes</b>. Esa es una <b>decisión de la interfaz</b>, así que se anota en la pizarra: Zustand.', on: ['zs', 'ui'], move: [['ui', 'zs', 'setCategory']], say: { zs: 'categoría = deportes' }, screen: SCR.text('Filtro: <b>Deportes</b> ✔') },
+    { text: 'La pantalla lee la categoría de Zustand y se la pide a TanStack Query con la etiqueta <code>[\'news\', \'deportes\']</code>.', on: ['zs', 'ui', 'tq'], move: [['zs', 'ui', 'deportes'], ['ui', 'tq', "['news','deportes']"]], screen: SCR.skel(3) },
+    { text: 'TanStack Query revisa la caché: no hay noticias de deportes. Manda al repartidor ejecutando la <code>queryFn</code>.', on: ['tq', 'ax'], say: { tq: 'No tengo deportes. ¡Ve por ellas!' }, cache: [["['news','deportes']", 'fetching', 'pidiendo…']], move: [['tq', 'ax', 'queryFn()']] },
+    { text: 'Axios arma la petición: dirección del servidor, token de sesión, tiempo máximo. Su único trabajo es <b>transportar</b>.', on: ['ax', 'api'], say: { ax: 'Agrego el token 🔑' }, move: [['ax', 'api', 'GET /news?cat=deportes']] },
+    { text: 'El servidor responde. Axios entrega la mercancía a TanStack Query, que la guarda con su etiqueta y su fecha.', on: ['tq', 'ax', 'api'], move: [['api', 'ax', '200 OK'], ['ax', 'tq', 'noticias']], cache: [["['news','deportes']", 'fresh', '3 noticias']] },
+    { text: 'TanStack Query entrega las noticias a la pantalla.', on: ['ui', 'tq'], move: [['tq', 'ui', 'data']], screen: SCR.items(['⚽ México gana 2-1', '🏃 Récord en el maratón', '🏀 Final de la liga']) },
+    { text: '<b>Resumen:</b> Zustand decidió <b>QUÉ</b> quería ver el usuario. TanStack Query decidió <b>SI</b> hacía falta pedirlo y lo guardó. Axios se encargó del <b>CÓMO</b> llegar al servidor.', say: { zs: 'QUÉ', tq: 'SI hace falta', ax: 'CÓMO' } }
+  ] },
+  useQueryMount: { title: 'Qué pasa por dentro de useQuery', actors: ['ui', 'tq', 'ax', 'api'], frames: [
+    { text: 'El componente aparece en pantalla y llama a <code>useQuery</code>. En este primer render <b>todavía no hay datos</b>: <code>isPending</code> es true y mostramos el skeleton.', on: ['ui', 'tq'], move: [['ui', 'tq', "['news','detail','5']"]], screen: SCR.skel(), badges: B('pending', 'fetching'), cache: [["['news','detail','5']", 'fetching', 'pidiendo…']] },
+    { text: 'TanStack Query ejecuta tu <code>queryFn</code>. La queryFn usa Axios, que va al servidor.', move: [['tq', 'ax', 'queryFn()'], ['ax', 'api', 'GET /news/5']] },
+    { text: 'Llega la respuesta. TanStack Query la guarda, cambia <code>status</code> a <b>success</b> y el componente se vuelve a dibujar con <code>data</code>.', move: [['api', 'ax', '200 OK'], ['ax', 'tq', 'noticia'], ['tq', 'ui', 'data']], screen: SCR.items(['<b>Nuevo tren en Toluca</b>', 'La nueva ruta conectará…']), badges: B('success', 'idle'), cache: [["['news','detail','5']", 'fresh', 'hace 0 s']], clock: 't = 0 s' },
+    { text: 'Pasan 30 segundos (el staleTime que configuramos). El dato se vuelve <b>stale</b> (viejo). En pantalla <b>no cambia nada</b>: solo es una marca interna.', on: ['tq'], say: { tq: 'Ya está viejito, pero no hago nada hasta que haya un motivo' }, cache: [["['news','detail','5']", 'stale', 'hace 30 s']], clock: 't = 30 s' },
+    { text: 'El usuario sale a otra app y regresa. Ese es un “motivo”: como el dato está viejo, TanStack Query lo pide otra vez <b>en segundo plano</b>. El usuario sigue viendo la noticia, con un pequeño indicador.', move: [['tq', 'ax', 'queryFn()'], ['ax', 'api', 'GET /news/5']], screen: SCR.items(['<b>Nuevo tren en Toluca</b>', 'La nueva ruta conectará…'], UPD), badges: B('success', 'fetching'), cache: [["['news','detail','5']", 'fetching', 'actualizando…']], clock: 't = 45 s' },
+    { text: 'Llegan los datos nuevos (cambió el título). La pantalla se actualiza sola y el dato vuelve a estar fresco. Tú no escribiste ni una línea para esto.', move: [['api', 'ax', '200 OK'], ['ax', 'tq', 'noticia nueva'], ['tq', 'ui', 'data']], screen: SCR.items(['<b>Tren en Toluca: abre en marzo</b>', 'La nueva ruta conectará…']), badges: B('success', 'idle'), cache: [["['news','detail','5']", 'fresh', 'hace 0 s']] }
+  ] },
+  estados: { title: '5 escenarios, 2 indicadores', actors: ['ui', 'tq', 'ax', 'api'], frames: [
+    { text: '<b>Escenario 1 · Primera carga.</b> No hay datos (<code>pending</code>) y se está pidiendo (<code>fetching</code>). → Muestra un <b>skeleton</b>.', move: [['tq', 'api', 'GET /news']], screen: SCR.skel(), badges: B('pending', 'fetching'), cache: [["['news']", 'fetching', '']] },
+    { text: '<b>Escenario 2 · Éxito.</b> Hay datos (<code>success</code>) y ya no se está pidiendo (<code>idle</code>). → Muestra <b>la información</b>.', move: [['api', 'tq', '200 OK'], ['tq', 'ui', 'data']], screen: SCR.list(), badges: B('success', 'idle'), cache: [["['news']", 'fresh', '4 noticias']] },
+    { text: '<b>Escenario 3 · Recarga en segundo plano.</b> Hay datos (<code>success</code>) <b>y</b> se está pidiendo otra vez (<code>fetching</code>). → Muestra los datos + un <b>indicador pequeño</b>. ¡No pongas skeleton aquí!', move: [['tq', 'api', 'GET /news']], screen: SCR.list(4, UPD), badges: B('success', 'fetching'), cache: [["['news']", 'fetching', 'actualizando']] },
+    { text: '<b>Escenario 4 · Error.</b> El servidor falla. TanStack Query reintenta 3 veces y luego se rinde: <code>status: error</code>. → Muestra un <b>mensaje y un botón Reintentar</b>.', move: [['tq', 'api', 'GET /news'], ['api', 'tq', '💥 500', 'bad']], say: { tq: 'Reintenté 3 veces… me rindo' }, screen: SCR.err(), badges: B('error', 'idle'), cache: [["['news']", 'error', 'falló']] },
+    { text: '<b>Escenario 5 · Sin internet.</b> La query quiere pedir pero no hay red: <code>fetchStatus: paused</code>. No es un error: en cuanto regresa la conexión, continúa sola.', on: ['ui', 'tq'], say: { tq: 'Espero a que vuelva el internet 📶' }, screen: SCR.text('📵 Sin conexión.<br><small>Se cargará al reconectar.</small>'), badges: B('pending', 'paused'), cache: [["['news']", 'paused', 'esperando red']] }
+  ] },
+  keys: { title: 'Cada etiqueta es una caja distinta', actors: ['ui', 'tq', 'api'], frames: [
+    { text: 'La pantalla de deportes pide <code>[\'news\', { category: \'deportes\' }]</code>. Se guarda en su propia caja.', move: [['ui', 'tq', 'deportes'], ['tq', 'api', 'GET']], cache: [["['news',{category:'deportes'}]", 'fresh', '']] },
+    { text: 'El usuario cambia a tecnología. <b>La key cambió</b>, así que para TanStack Query es <b>otra query</b>: la pide automáticamente y la guarda en otra caja. Deportes sigue guardado.', move: [['ui', 'tq', 'tecnología'], ['tq', 'api', 'GET']], cache: [["['news',{category:'deportes'}]", 'inactive', ''], ["['news',{category:'tecnologia'}]", 'fresh', '']] },
+    { text: 'El usuario abre una noticia: <code>[\'news\', \'detail\', 42]</code>. Otra caja más. Y su perfil: <code>[\'user\']</code>.', move: [['tq', 'api', 'GET x2']], cache: [["['news',{category:'deportes'}]", 'inactive', ''], ["['news',{category:'tecnologia'}]", 'inactive', ''], ["['news','detail',42]", 'fresh', ''], ["['user']", 'fresh', '']] },
+    { text: 'Regresa a deportes: su caja sigue ahí, así que aparece <b>al instante</b>.', move: [['ui', 'tq', 'deportes'], ['tq', 'ui', '⚡']], cache: [["['news',{category:'deportes'}]", 'fresh', 'desde caché'], ["['news',{category:'tecnologia'}]", 'inactive', ''], ["['news','detail',42]", 'inactive', ''], ["['user']", 'fresh', '']] },
+    { text: 'Ahora llamamos <code>invalidateQueries({ queryKey: [\'news\'] })</code>. Todas las cajas cuya etiqueta <b>empieza</b> con <code>\'news\'</code> quedan marcadas como viejas. <code>[\'user\']</code> no se toca.', on: ['tq'], say: { tq: 'Todo lo que empieza con "news" → viejo' }, cache: [["['news',{category:'deportes'}]", 'stale', '⟳ invalidada'], ["['news',{category:'tecnologia'}]", 'stale', '⟳ invalidada'], ["['news','detail',42]", 'stale', '⟳ invalidada'], ["['user']", 'fresh', 'sin cambios']] },
+    { text: 'Las que están en pantalla (deportes) se recargan de inmediato. Las demás se recargarán cuando alguien las vuelva a usar.', move: [['tq', 'api', 'GET deportes']], cache: [["['news',{category:'deportes'}]", 'fresh', 'recargada'], ["['news',{category:'tecnologia'}]", 'stale', 'al volver a usarse'], ["['news','detail',42]", 'stale', 'al volver a usarse'], ["['user']", 'fresh', '']] }
+  ] },
+  staleGc: { title: 'El ciclo de vida de un dato (staleTime 20 s, gcTime 30 s)', actors: ['ui', 'tq', 'api'], frames: [
+    { text: 'Segundo 0: el usuario abre la pantalla. No hay caché → se pide al servidor. El dato llega <b>fresh</b>.', move: [['ui', 'tq', "['news']"], ['tq', 'api', 'GET'], ['api', 'tq', '200']], screen: SCR.list(), cache: [["['news']", 'fresh', 'llegó en t=0']], clock: '⏱️ t = 0 s' },
+    { text: 'Segundo 10: aparece otro componente que usa <code>[\'news\']</code>. Como el dato sigue <b>fresh</b>, se entrega desde la caché. <b>0 peticiones.</b>', move: [['ui', 'tq', "['news']"], ['tq', 'ui', '⚡ caché']], say: { tq: 'Fresco, no pregunto' }, clock: '⏱️ t = 10 s', cache: [["['news']", 'fresh', 'edad 10 s']] },
+    { text: 'Segundo 20: se cumple el staleTime. El dato pasa a <b>stale</b>. <b>No pasa nada visible</b>: no se pide nada todavía. Solo queda “marcado”.', on: ['tq'], clock: '⏱️ t = 20 s', cache: [["['news']", 'stale', 'edad 20 s']] },
+    { text: 'Segundo 25: el usuario vuelve a la app. Como el dato es stale, se recarga <b>en segundo plano</b>. El usuario sigue viendo las noticias.', move: [['tq', 'api', 'GET'], ['api', 'tq', '200']], screen: SCR.list(4, UPD), clock: '⏱️ t = 25 s', cache: [["['news']", 'fresh', 'renovado en t=25']] },
+    { text: 'Segundo 40: el usuario cierra la pantalla. Nadie usa el dato → <b>inactive</b>. Empieza la cuenta del gcTime: si nadie lo usa en 30 s, se borra.', on: ['tq'], screen: SCR.off, clock: '⏱️ t = 40 s', cache: [["['news']", 'inactive', 'se borra en t=70']], say: { tq: 'Lo guardo 30 s por si acaso' } },
+    { text: 'Segundo 55: vuelve a abrirla antes de que se borre. Los datos aparecen <b>al instante</b>. Como ya están viejos (edad 30 s), además se recargan en segundo plano.', move: [['ui', 'tq', "['news']"], ['tq', 'ui', '⚡'], ['tq', 'api', 'GET']], screen: SCR.list(4, UPD), clock: '⏱️ t = 55 s', cache: [["['news']", 'fresh', 'renovado en t=55']] },
+    { text: 'La cierra otra vez en el segundo 60 y no regresa. En el segundo 90 se cumple el gcTime: el dato se <b>borra</b>. La próxima vez que abra la pantalla verá un skeleton.', on: ['tq'], screen: SCR.off, clock: '⏱️ t = 90 s', cache: [["['news']", 'deleted', 'borrada de memoria']], say: { tq: 'Nadie la usó en 30 s 🗑️' } }
+  ] },
+  refetch: { title: 'Peticiones compartidas y recargas automáticas', actors: ['ui', 'tq', 'api'], frames: [
+    { text: 'Al abrir la app, tres componentes (encabezado, avatar y perfil) piden <code>[\'user\']</code> al mismo tiempo. TanStack Query hace <b>una</b> petición y reparte el resultado.', move: [['ui', 'tq', "['user'] x3"], ['tq', 'api', 'GET (solo 1)'], ['api', 'tq', '200'], ['tq', 'ui', 'a los 3']], say: { tq: 'Ya voy por él, esperen 😉' }, cache: [["['user']", 'fresh', '3 observadores']], screen: SCR.items(['👤 Oscar (encabezado)', '🖼️ avatar', '📄 perfil']) },
+    { text: 'Pasa el staleTime y el dato queda viejo. Ahora el usuario abre <b>Configuración</b>, que también usa <code>[\'user\']</code>. Muestra la caché al instante y la actualiza: <b>refetchOnMount</b>.', move: [['tq', 'api', 'GET'], ['api', 'tq', '200']], cache: [["['user']", 'fresh', 'recargado al montar']] },
+    { text: 'El usuario se va a WhatsApp y vuelve. Si el dato está viejo, se recarga: <b>refetchOnWindowFocus</b>.', move: [['tq', 'api', 'GET'], ['api', 'tq', '200']], say: { ui: '¡Volví! 👋' }, cache: [["['user']", 'fresh', 'recargado al volver']] },
+    { text: 'Se va el internet en el metro y regresa. Si el dato está viejo, se recarga: <b>refetchOnReconnect</b>.', move: [['tq', 'api', 'GET'], ['api', 'tq', '200']], say: { tq: '📶 Volvió la red' } },
+    { text: 'Importante: si el dato está <b>fresh</b>, ninguno de estos momentos dispara una petición. Por eso el staleTime controla cuántas peticiones hace tu app.', on: ['tq'], say: { tq: 'Fresco = no molesto al servidor' } }
+  ] },
+  mutation: { title: 'Dar like: mutation + invalidación', actors: ['ui', 'tq', 'ax', 'api'], frames: [
+    { text: 'La pantalla muestra una noticia con 41 likes. El usuario toca ❤️ y el código llama a <code>like.mutate(\'5\')</code>. El botón se desactiva porque <code>isPending</code> es true.', on: ['ui', 'tq'], move: [['ui', 'tq', 'mutate(5)']], screen: SCR.items(['📰 Nuevo tren en Toluca', ['❤️ 41 · <i>enviando…</i>', 'ghost']]), cache: [["['news','detail','5']", 'fresh', '41 likes']], badges: 'mutation → isPending: <b>true</b>' },
+    { text: 'TanStack Query ejecuta tu <code>mutationFn</code>, que usa Axios para hacer el POST.', move: [['tq', 'ax', 'mutationFn()'], ['ax', 'api', 'POST /news/5/like']] },
+    { text: 'El servidor responde OK. Se ejecuta tu <code>onSuccess</code>.', move: [['api', 'ax', '200 OK'], ['ax', 'tq', 'ok']], badges: 'mutation → isSuccess: <b>true</b>' },
+    { text: 'En <code>onSuccess</code> llamamos <code>invalidateQueries({ queryKey: [\'news\'] })</code>. La caché de la noticia queda marcada como <b>vieja</b>: ya no refleja la verdad.', on: ['tq'], say: { tq: 'Lo que tengo ya no es verdad' }, cache: [["['news','detail','5']", 'stale', 'invalidada']] },
+    { text: 'Como la noticia está en pantalla, TanStack Query la vuelve a pedir de inmediato.', move: [['tq', 'ax', 'queryFn()'], ['ax', 'api', 'GET /news/5']], cache: [["['news','detail','5']", 'fetching', '']] },
+    { text: 'Llega con 42 likes y la pantalla se actualiza sola. 🎉', move: [['api', 'ax', '200'], ['ax', 'tq', '42 likes'], ['tq', 'ui', 'data']], screen: SCR.items(['📰 Nuevo tren en Toluca', '❤️ 42']), cache: [["['news','detail','5']", 'fresh', '42 likes']] }
+  ] },
+  dependiente: { title: 'Una query que espera a otra', actors: ['ui', 'tq', 'api'], frames: [
+    { text: 'La pantalla necesita dos cosas: el usuario (<code>[\'me\']</code>) y sus noticias guardadas, que necesitan el <code>user.id</code>.', on: ['ui'], say: { ui: 'Necesito al usuario y sus guardadas' }, screen: SCR.skel(3) },
+    { text: 'La primera query arranca. La segunda tiene <code>enabled: false</code> porque todavía no hay <code>user.id</code>: está <b>pending</b> pero <b>no pide nada</b> (idle).', move: [['ui', 'tq', "['me']"], ['tq', 'api', 'GET /me']], cache: [["['me']", 'fetching', ''], ["['news','saved',undefined]", 'pending', 'enabled: false · idle']], badges: 'saved → status: <b>pending</b> · fetchStatus: <b>idle</b><br>isPending ✅ · isLoading ❌' },
+    { text: 'Llega el usuario con <code>id: 7</code>. Ahora <code>enabled</code> se vuelve true y la key se vuelve <code>[\'news\', \'saved\', 7]</code>.', move: [['api', 'tq', '{ id: 7 }']], cache: [["['me']", 'fresh', 'Oscar · id 7'], ["['news','saved',7]", 'fetching', 'enabled: true']], say: { tq: '¡Ya tengo el id! Ahora sí' } },
+    { text: 'La segunda query se ejecuta y llegan las noticias guardadas.', move: [['tq', 'api', 'GET /users/7/saved'], ['api', 'tq', '200'], ['tq', 'ui', 'data']], cache: [["['me']", 'fresh', ''], ["['news','saved',7]", 'fresh', '3 guardadas']], screen: SCR.list(3, '👤 Hola, Oscar'), badges: 'saved → status: <b>success</b> · fetchStatus: <b>idle</b>' }
+  ] },
+  optimista: { title: 'Borrar al instante (y deshacer si falla)', actors: ['ui', 'tq', 'ax', 'api'], frames: [
+    { text: 'El usuario tiene 4 noticias guardadas y toca 🗑️ en “Nuevo tren en Toluca”.', on: ['ui'], screen: SCR.items(['📰 Banxico mantiene tasas', ['📰 Nuevo tren en Toluca 🗑️', ''], '📰 Récord en el maratón', '📰 IA en hospitales']), cache: [["['news','saved']", 'fresh', '4 noticias']] },
+    { text: '<code>onMutate</code> paso 1 y 2: cancela recargas en curso y toma una <b>foto</b> de la lista actual.', on: ['tq'], say: { tq: '📸 Foto: 4 noticias' } },
+    { text: 'Paso 3: quita la noticia de la caché con <code>setQueryData</code>. La pantalla se actualiza <b>ya</b>, sin esperar al servidor.', move: [['tq', 'ui', 'lista sin "tren"']], screen: SCR.items(['📰 Banxico mantiene tasas', '📰 Récord en el maratón', '📰 IA en hospitales']), cache: [["['news','saved']", 'fresh', '3 noticias (optimista)']], say: { ui: '¡Qué rápida! ⚡' } },
+    { text: 'Mientras tanto, Axios envía el DELETE al servidor.', move: [['tq', 'ax', 'mutationFn()'], ['ax', 'api', 'DELETE /saved/2']] },
+    { text: '<b>Caso A · El servidor dice OK:</b> no hay nada que deshacer. <code>onSettled</code> invalida la lista para confirmar con el servidor. ✅', move: [['api', 'ax', '200 OK'], ['ax', 'tq', 'ok']], say: { api: 'Borrado ✔' } },
+    { text: '<b>Caso B · El servidor falla:</b> <code>onError</code> restaura la foto con <code>setQueryData(key, previous)</code>. La noticia vuelve a aparecer y avisamos al usuario.', move: [['api', 'ax', '💥 500', 'bad'], ['ax', 'tq', 'error', 'bad'], ['tq', 'ui', 'foto restaurada']], screen: SCR.items(['📰 Banxico mantiene tasas', '📰 Nuevo tren en Toluca ↩️', '📰 Récord en el maratón', '📰 IA en hospitales'], '⚠️ No se pudo borrar'), cache: [["['news','saved']", 'fresh', '4 noticias (rollback)']] }
+  ] },
+  infinite: { title: 'Scroll infinito: un álbum de páginas', actors: ['ui', 'tq', 'api'], cacheTitle: 'Dentro de data', frames: [
+    { text: 'La pantalla monta <code>useInfiniteQuery</code>. Se pide la primera página con <code>pageParam = 1</code> (el <code>initialPageParam</code>).', move: [['ui', 'tq', "['news','feed']"], ['tq', 'api', 'GET page=1'], ['api', 'tq', '10 noticias']], screen: SCR.list(3, 'Página 1'), cache: [['pages[0] → noticias 1–10', 'fresh', ''], ['pageParams → [1]', 'fresh', '']] },
+    { text: 'El usuario hace scroll hasta el final y se llama <code>fetchNextPage()</code>. <code>getNextPageParam</code> calcula que sigue la página 2.', move: [['ui', 'tq', 'fetchNextPage()'], ['tq', 'api', 'GET page=2']], badges: 'isFetchingNextPage: <b>true</b>', screen: SCR.list(3, 'Página 1') + '<div class="ph-sk"></div>' },
+    { text: 'La página 2 se <b>agrega</b> al final del array. No reemplaza a la primera: <code>data.pages</code> ahora tiene 2 páginas.', move: [['api', 'tq', '10 noticias'], ['tq', 'ui', 'pages x2']], cache: [['pages[0] → noticias 1–10', 'fresh', ''], ['pages[1] → noticias 11–20', 'fresh', ''], ['pageParams → [1, 2]', 'fresh', '']], badges: 'isFetchingNextPage: <b>false</b> · hasNextPage: <b>true</b>', screen: SCR.list(6, 'Páginas 1 y 2') },
+    { text: 'Después de la página 3 el servidor regresa una lista vacía. <code>getNextPageParam</code> regresa <code>undefined</code>, así que <code>hasNextPage</code> es false: se acabó el contenido.', move: [['tq', 'api', 'GET page=3'], ['api', 'tq', '[] vacía']], cache: [['pages[0] → noticias 1–10', 'fresh', ''], ['pages[1] → noticias 11–20', 'fresh', ''], ['pages[2] → []', 'fresh', ''], ['pageParams → [1, 2, 3]', 'fresh', '']], badges: 'hasNextPage: <b>false</b> 🏁' }
+  ] },
+  retry: { title: 'Reintentos con espera creciente', actors: ['tq', 'ax', 'api'], noPanels: false, frames: [
+    { text: 'Intento 1: el servidor falla. TanStack Query no se rinde y espera <b>1 segundo</b>.', move: [['tq', 'api', 'intento 1'], ['api', 'tq', '💥 500', 'bad']], clock: '⏱️ t = 0 s', badges: 'failureCount: <b>1</b>', cache: [["['news']", 'fetching', 'reintentando…']], screen: SCR.skel(3) },
+    { text: 'Intento 2: vuelve a fallar. Ahora espera <b>2 segundos</b> (el doble).', move: [['tq', 'api', 'intento 2'], ['api', 'tq', '💥 500', 'bad']], clock: '⏱️ t = 1 s', badges: 'failureCount: <b>2</b>' },
+    { text: 'Intento 3: falla otra vez. Espera <b>4 segundos</b>. Esto se llama <b>backoff exponencial</b>: cada vez espera el doble, para no saturar al servidor.', move: [['tq', 'api', 'intento 3'], ['api', 'tq', '💥 500', 'bad']], clock: '⏱️ t = 3 s', badges: 'failureCount: <b>3</b>' },
+    { text: 'Intento 4 (el tercer reintento): <b>¡funciona!</b> El usuario solo vio un skeleton un poco más largo; nunca supo que hubo errores.', move: [['tq', 'api', 'intento 4'], ['api', 'tq', '200 OK']], clock: '⏱️ t = 7 s', badges: 'status: <b>success</b> · failureCount vuelve a 0', cache: [["['news']", 'fresh', '']], screen: SCR.list(3) },
+    { text: 'Si el intento 4 también hubiera fallado, ahí sí: <code>status: error</code> y mostramos el mensaje de error con un botón de reintentar.', on: ['tq'], say: { tq: 'Después de 3 reintentos, me rindo' }, screen: SCR.err(), cache: [["['news']", 'error', '']], badges: 'status: <b>error</b> · failureCount: <b>4</b>' }
+  ] },
+  prefetch: { title: 'Precargar antes del clic', actors: ['ui', 'tq', 'api'], frames: [
+    { text: 'El usuario ve la lista de noticias y empieza a presionar “Nuevo tren en Toluca” (o pasa el mouse, en web).', on: ['ui'], screen: SCR.items(['📰 Banxico mantiene tasas', ['👆 Nuevo tren en Toluca', ''], '📰 Récord en el maratón']), say: { ui: '👆 presionando…' } },
+    { text: 'En ese instante llamamos <code>prefetchQuery</code> con la key del detalle. TanStack Query lo pide al servidor <b>aunque todavía no se abre la pantalla</b>.', move: [['ui', 'tq', 'prefetch'], ['tq', 'api', 'GET /news/2']], cache: [["['news','detail',2]", 'fetching', 'precargando']] },
+    { text: 'El detalle llega y se guarda. El usuario apenas está soltando el dedo.', move: [['api', 'tq', '200 OK']], cache: [["['news','detail',2]", 'fresh', 'listo antes del clic']] },
+    { text: 'Se abre la pantalla de detalle, que usa <code>useQuery</code> con la misma key. Los datos ya están: <b>se muestra al instante</b>, sin skeleton. ⚡', move: [['ui', 'tq', "['news','detail',2]"], ['tq', 'ui', '⚡ al instante']], screen: SCR.items(['<b>Nuevo tren en Toluca</b>', 'La nueva ruta conectará…']), say: { ui: '¡Wow, qué rápido!' } }
+  ] },
+  rn: { title: 'React Native: avisarle a TanStack Query que la app volvió', actors: ['ui', 'tq', 'api'], frames: [
+    { text: 'La app está abierta mostrando noticias. Pasa el tiempo y los datos quedan viejos (stale).', screen: SCR.list(3), cache: [["['news']", 'stale', '']] },
+    { text: 'El usuario sale a WhatsApp. <code>AppState</code> cambia a <code>"background"</code> y llamamos <code>focusManager.setFocused(false)</code>.', on: ['ui', 'tq'], move: [['ui', 'tq', 'setFocused(false)']], screen: SCR.off, say: { ui: 'AppState: background' } },
+    { text: 'Regresa a la app. <code>AppState</code> cambia a <code>"active"</code> → <code>focusManager.setFocused(true)</code>. Para TanStack Query es igual que volver a una pestaña del navegador.', move: [['ui', 'tq', 'setFocused(true)']], screen: SCR.list(3), say: { ui: 'AppState: active 👋' } },
+    { text: 'Como los datos estaban viejos, se recargan en segundo plano. <b>Sin esta conexión, en React Native esto nunca pasaría.</b>', move: [['tq', 'api', 'GET /news'], ['api', 'tq', '200'], ['tq', 'ui', 'data']], screen: SCR.list(3, 'actualizado ✔'), cache: [["['news']", 'fresh', '']] }
+  ] }
+};
+
+/* ================= GLOSARIO ================= */
+const GLOS = [
+  ['🌐', 'API', 'Un servidor que ofrece datos por internet. Tu app le pide cosas (“dame las noticias”) y la API responde, casi siempre en JSON.'],
+  ['📍', 'Endpoint', 'Una dirección específica de la API. Ejemplo: <code>/news</code> para la lista y <code>/news/5</code> para una noticia.'],
+  ['📨', 'Petición HTTP', 'El mensaje que tu app envía al servidor. <b>GET</b> para leer, <b>POST</b> para crear, <b>PUT/PATCH</b> para editar, <b>DELETE</b> para borrar.'],
+  ['📦', 'JSON', 'El formato de texto en el que viajan los datos: <code>{ "title": "Hola" }</code>. Axios lo convierte en un objeto de JavaScript por ti.'],
+  ['⏳', 'Promise / async', 'Una “promesa” de que un valor llegará después. Las peticiones tardan, por eso devuelven una Promise que usas con <code>await</code> o <code>.then()</code>.'],
+  ['🧠', 'Estado (state)', 'Información que tu app recuerda y que, al cambiar, hace que la pantalla se vuelva a dibujar.'],
+  ['🪝', 'Hook', 'Una función de React que empieza con <code>use</code> (<code>useState</code>, <code>useQuery</code>). Solo se usa dentro de componentes.'],
+  ['🗄️', 'Caché', 'Una memoria donde se guardan datos para no tener que pedirlos otra vez. Como el refrigerador de tu casa.'],
+  ['🧩', 'Montar / desmontar', 'Un componente se <b>monta</b> cuando aparece en pantalla y se <b>desmonta</b> cuando desaparece. Al desmontarse, su useState se pierde.'],
+  ['🔄', 'Re-render', 'Cuando React vuelve a ejecutar tu componente para actualizar la pantalla, por ejemplo porque cambió un estado.'],
+  ['🌱', 'Fresh / Stale', 'Fresh = dato fresco, confiable. Stale = dato viejo: se sigue mostrando, pero conviene actualizarlo.'],
+  ['🔁', 'Refetch', 'Volver a pedir un dato que ya tenías para actualizarlo.']
+];
+$('#glos').innerHTML = GLOS.map(g => `<div class="gl"><div class="gl-in"><div class="gl-f"><span class="e">${g[0]}</span><b>${g[1]}</b><small>toca para voltear</small></div><div class="gl-b"><b>${g[1]}</b>${g[2]}</div></div></div>`).join('');
+$$('.gl').forEach(c => c.onclick = () => c.classList.toggle('flip'));
+
+/* ================= JUEGO ================= */
+const GAME = [
+  ['Si el menú lateral está abierto o cerrado', 'c', 'Solo tu app lo sabe y lo controla. Ningún servidor guarda eso.'],
+  ['La lista de noticias', 's', 'Vive en el servidor y cambia aunque tu app no haga nada (alguien publica una noticia nueva).'],
+  ['El tema oscuro o claro que eligió el usuario', 'c', 'Es una preferencia de la interfaz. (Si tu backend la guardara en el perfil, entonces sí sería del servidor.)'],
+  ['El nombre y la foto del perfil', 's', 'Están guardados en el servidor; tu app tiene una copia.'],
+  ['El texto que el usuario está escribiendo en un input', 'c', 'Existe solo mientras escribe. Normalmente basta con un useState local.'],
+  ['Los comentarios de una noticia', 's', 'Otros usuarios los agregan desde sus teléfonos: tu copia puede quedar vieja.'],
+  ['La categoría seleccionada en un filtro', 'c', 'Es una decisión del usuario en la interfaz. Va en Zustand (o useState) y se usa dentro de la queryKey.'],
+  ['Cuántos likes tiene una noticia', 's', 'Cambia cada vez que alguien da like en cualquier lugar del mundo.']
+];
+const gameAns = {};
+function renderGame() {
+  $('#game').innerHTML = GAME.map((g, i) => {
+    const a = gameAns[i]; const st = a === undefined ? '' : a === g[1] ? 'ok' : 'bad';
+    return `<div class="game-item ${st}"><span class="t">${g[0]}</span><button class="btn" data-g="${i}" data-v="c" ${a !== undefined ? 'disabled' : ''}>📋 Cliente</button><button class="btn" data-g="${i}" data-v="s" ${a !== undefined ? 'disabled' : ''}>🌐 Servidor</button><span class="why">${st === 'ok' ? '✅ ¡Correcto!' : '❌ Es del <b>' + (g[1] === 'c' ? 'cliente' : 'servidor') + '</b>.'} ${g[2]}</span></div>`;
+  }).join('');
+  $$('#game [data-g]').forEach(b => b.onclick = () => { gameAns[b.dataset.g] = b.dataset.v; renderGame(); });
+  const done = Object.keys(gameAns).length; const ok = Object.entries(gameAns).filter(([i, v]) => GAME[i][1] === v).length;
+  $('#gameScore').textContent = `${ok} / ${done}`;
+}
+renderGame();
+
+/* ================= ÁRBOL DE DECISIÓN ================= */
+const DT = {
+  q: '¿El dato viene de un servidor o API?',
+  y: { q: '¿Lo vas a LEER (mostrar)?', y: { r: ['useQuery', 'var(--ora)', 'Es server state: TanStack Query lo pide (con Axios dentro de la queryFn) y lo guarda.'] }, n: { r: ['useMutation', 'var(--ora)', 'Es una escritura (crear, editar o borrar). Al terminar, invalida las queries afectadas.'] } },
+  n: { q: '¿Lo necesitan varias pantallas o componentes lejanos entre sí?', y: { r: ['Zustand', 'var(--cya)', 'Client state global: filtros, tema, preferencias de la interfaz, carrito en borrador.'] }, n: { r: ['useState', 'var(--grn)', 'Estado local del componente: un input, un modal abierto, un acordeón.'] } }
+};
+let dtPath = [];
+function dtRender() {
+  let node = DT; dtPath.forEach(a => node = node[a]);
+  const crumbs = dtPath.length ? `<div class="crumbs">${dtPath.map(a => a === 'y' ? 'Sí' : 'No').join(' → ')}</div>` : '';
+  if (node.r) $('#dtree').innerHTML = `${crumbs}<div class="dres" style="--c:${node.r[1]}">${node.r[0]}</div><p>${node.r[2]}</p><button class="btn" id="dtR">↺ Probar con otro dato</button>`;
+  else $('#dtree').innerHTML = `${crumbs}<div class="dq">${node.q}</div><div class="btns" style="justify-content:center"><button class="btn" data-a="y">✅ Sí</button><button class="btn" data-a="n">❌ No</button></div>`;
+  $$('#dtree [data-a]').forEach(b => b.onclick = () => { dtPath.push(b.dataset.a); dtRender(); });
+  const r = $('#dtR'); if (r) r.onclick = () => { dtPath = []; dtRender(); };
+}
+dtRender();
+
+/* ================= LABORATORIO DE CACHÉ ================= */
+const L = { t: 0, exists: false, updatedAt: 0, open: false, closedAt: null, req: 0 };
+const STALE = 20, GC = 30;
+function labRender(msg) {
+  const fresh = L.exists && L.t - L.updatedAt < STALE;
+  let state = 'SIN CACHÉ', col = 'var(--dim)';
+  if (L.exists) { if (!L.open) { state = 'INACTIVE'; col = 'var(--dim)'; } else if (fresh) { state = 'FRESH'; col = 'var(--grn)'; } else { state = 'STALE'; col = 'var(--yel)'; } }
+  $('#labState').textContent = state; $('#labState').style.setProperty('--c', col);
+  $('#labClock').textContent = `⏱️ t = ${L.t} s`; $('#labReq').textContent = `🌐 Peticiones: ${L.req}`;
+  $('#labFresh').style.width = L.exists ? Math.max(0, 100 - (L.t - L.updatedAt) / STALE * 100) + '%' : '0';
+  $('#labGc').style.width = L.exists && !L.open && L.closedAt !== null ? Math.max(0, 100 - (L.t - L.closedAt) / GC * 100) + '%' : '0';
+  $('#labPhone').innerHTML = L.open ? SCR.list(3, fresh ? '' : 'mostrando caché') : SCR.off;
+  if (msg) $('#labWhat').innerHTML = msg;
+}
+function labFetch() { L.req++; L.updatedAt = L.t; L.exists = true; }
+$$('[data-lab]').forEach(b => b.onclick = () => {
+  const a = b.dataset.lab; let msg = '';
+  const age = () => L.t - L.updatedAt;
+  if (a === 'open') {
+    if (L.open) msg = 'La pantalla ya está abierta.';
+    else {
+      L.open = true; L.closedAt = null;
+      if (!L.exists) { labFetch(); msg = `🌐 <b>No había nada guardado</b>, así que TanStack Query pidió los datos al servidor (petición #${L.req}). Llegan <b>frescos</b> y lo seguirán siendo durante 20 s.`; }
+      else if (age() < STALE) msg = `⚡ <b>Había datos frescos</b> (edad ${age()} s). Se mostraron <b>al instante</b> y <b>no</b> se pidió nada al servidor.`;
+      else { const old = age(); labFetch(); msg = `⚡🌐 <b>Había datos, pero viejos</b> (edad ${old} s). Se mostraron al instante y, además, se pidieron nuevos en segundo plano (petición #${L.req}). Lo mejor de los dos mundos.`; }
+    }
+  }
+  if (a === 'close') {
+    if (!L.open) msg = 'La pantalla ya está cerrada.';
+    else { L.open = false; L.closedAt = L.t; msg = '💤 Nadie está usando el dato: queda <b>INACTIVE</b>. No se borra todavía: se guarda 30 s (gcTime) por si el usuario regresa.'; }
+  }
+  if (a === 'tick') {
+    L.t += 10;
+    if (L.exists && !L.open && L.t - L.closedAt >= GC) { L.exists = false; msg = `🗑️ Pasaron ${L.t - L.closedAt} s sin que nadie usara el dato. Se cumplió el gcTime y <b>se borró de memoria</b>. Si abres la pantalla, verás un skeleton otra vez.`; }
+    else if (!L.exists) msg = 'Pasaron 10 s. No hay nada en caché, así que no cambia nada.';
+    else if (!L.open) msg = `Pasaron 10 s. El dato sigue <b>inactivo</b>. Faltan ${GC - (L.t - L.closedAt)} s para que se borre.`;
+    else if (age() < STALE) msg = `Pasaron 10 s. El dato tiene ${age()} s: <b>sigue fresco</b>.`;
+    else msg = `Pasaron 10 s. El dato tiene ${age()} s: ahora es <b>STALE</b> (viejo). <b>Ojo:</b> no se pide nada solo por envejecer; se actualizará en la próxima oportunidad (abrir pantalla, volver a la app…).`;
+  }
+  if (a === 'focus') {
+    if (!L.open) msg = '👁️ El usuario volvió a la app, pero esta pantalla no está abierta: no se pide nada.';
+    else if (age() < STALE) msg = `👁️ El usuario volvió a la app. El dato tiene ${age()} s, sigue fresco → <b>no</b> se pide nada.`;
+    else { labFetch(); msg = `👁️🌐 El usuario volvió a la app y el dato estaba viejo → se recargó en segundo plano (petición #${L.req}). El usuario nunca vio un skeleton.`; }
+  }
+  if (a === 'reset') { Object.assign(L, { t: 0, exists: false, updatedAt: 0, open: false, closedAt: null, req: 0 }); msg = '👉 Empieza con <b>📱 Abrir pantalla</b>.'; }
+  labRender(msg);
+});
+labRender();
+
+/* ================= DEMO OPTIMISTA ================= */
+let optItems = [{ id: 1, t: 'Banxico mantiene tasas' }, { id: 2, t: 'Nuevo tren en Toluca' }], optId = 3;
+function optRender() { $('#optList').innerHTML = optItems.map(o => `<div class="todo ${o.p ? 'pend' : ''} ${o.f ? 'fail' : ''}"><span>📰 ${esc(o.t)}</span><small>${o.p ? '🕓 enviando…' : o.f ? '❗ falló' : '✓ guardada'}</small></div>`).join(''); }
+optRender();
+$('#optAdd').onclick = async () => {
+  const t = $('#optIn').value.trim() || 'Noticia ' + optId; $('#optIn').value = '';
+  const previous = optItems.map(o => ({ ...o }));
+  const temp = { id: 'tmp' + optId++, t, p: true }; optItems = [...optItems, temp]; optRender();
+  $('#optWhat').innerHTML = '⚡ <b>onMutate:</b> tomé una foto de la lista y agregué la noticia a la caché. Ya la ves (punteada) aunque el servidor no ha respondido.';
+  await sleep(1500);
+  if ($('#optFail').checked) {
+    temp.p = false; temp.f = true; optRender(); $('#optWhat').innerHTML = '💥 El servidor respondió con error…';
+    await sleep(900); optItems = previous; optRender();
+    $('#optWhat').innerHTML = '↩️ <b>onError:</b> restauré la foto. La noticia desapareció y la lista quedó como antes. Aquí mostrarías un aviso al usuario.';
+  } else {
+    temp.p = false; optRender(); $('#optWhat').innerHTML = '✅ El servidor respondió OK. <b>onSettled</b> invalida la lista para confirmar que coincide con el servidor.';
+  }
+};
+
+/* ================= ERRORES ================= */
+const ANTI = [
+  ['Copiar los datos de useQuery a useState o Zustand', 'Haces <code>useEffect(() =&gt; setNews(data), [data])</code>. Ahora hay dos copias que se desincronizan.', 'Lee siempre directo de useQuery. Si necesitas transformar, usa <code>select</code>.'],
+  ['Hacer peticiones dentro de Zustand', 'Programas a mano loading, error y caché, sin deduplicación ni recargas.', 'La petición va en la queryFn. Zustand solo guarda los parámetros (filtros, categoría).'],
+  ['Olvidar variables en la queryKey', '<code>queryKey: [\'news\']</code> pero la función usa <code>page</code>: todas las páginas comparten caché.', 'Pon todas las variables en la key: <code>[\'news\', { page }]</code>.'],
+  ['Crear el QueryClient dentro de un componente', 'Cada render crea una caché nueva y vacía.', 'Créalo fuera del componente (o con <code>useState(() =&gt; new QueryClient())</code>).'],
+  ['Dejar staleTime en 0 y quejarse de muchas peticiones', 'Todo está viejo siempre: cada montaje y cada vuelta a la app recarga.', 'Define un staleTime acorde a qué tan seguido cambia el dato.'],
+  ['Usar useQuery para guardar (POST)', 'useQuery se ejecuta solo y se repite: guardarías varias veces.', 'Para escribir, siempre useMutation.'],
+  ['Spinner con isPending en una query desactivada', 'Con enabled: false, isPending es true para siempre: spinner infinito.', 'Usa isLoading (isPending && isFetching).'],
+  ['No limpiar la caché al cerrar sesión', 'El siguiente usuario podría ver datos del anterior.', 'Al cerrar sesión: <code>queryClient.clear()</code>.']
+];
+$('#antis').innerHTML = ANTI.map(([t, b, g]) => `<div class="card"><b style="color:var(--red)">❌ ${t}</b><p style="font-size:.92rem;color:var(--mut);margin:.4em 0">${b}</p><b style="color:var(--grn);font-size:.92rem">✅ ${g}</b></div>`).join('');
+
+/* ================= PREGUNTAS RÁPIDAS ================= */
+const MCQ = {
+  p1: ['¿Qué pasa con los datos de TanStack Query cuando el componente que los usaba desaparece?', ['Se borran al instante', 'Siguen guardados en la caché por un tiempo', 'Se guardan en el useState del componente', 'Se envían al servidor'], 1, 'Los datos viven en la caché del QueryClient, no en el componente. Se quedan ahí (inactivos) hasta que se cumple el gcTime.'],
+  r1: ['El usuario elige “Deportes” en un filtro. ¿Dónde guardas esa elección?', ['En TanStack Query', 'En Axios', 'En Zustand (o useState)', 'En el servidor'], 2, 'Es una decisión de la interfaz (client state). Después la usas dentro de la queryKey para pedir las noticias de deportes.'],
+  s1: ['¿Por qué el QueryClient se crea fuera del componente App?', ['Porque es más rápido de escribir', 'Para que no se cree una caché nueva en cada render', 'Porque React lo exige', 'Para que funcione Axios'], 1, 'Si lo creas dentro, cada vez que App se vuelve a dibujar tendrías un QueryClient nuevo y perderías toda la caché.'],
+  u1: ['¿Qué dos cosas necesita useQuery como mínimo?', ['url y method', 'queryKey y queryFn', 'data y error', 'staleTime y gcTime'], 1, 'La queryKey (la etiqueta) y la queryFn (la función que trae los datos).'],
+  e1: ['Ya hay noticias en pantalla y se están recargando en segundo plano. ¿Qué valores tienen los indicadores?', ['pending + fetching', 'success + fetching', 'success + idle', 'error + idle'], 1, 'Hay datos (success) y se está pidiendo (fetching). isLoading es false, isFetching es true: muestra los datos y un indicador pequeño.'],
+  k1: ['Tu queryFn usa la variable page. ¿Qué key es la correcta?', ["['news']", "['news', { page }]", "['page']", 'No importa la key'], 1, 'Todo lo que usa la queryFn va en la key; si no, todas las páginas compartirían la misma caché.'],
+  c1: ['Un dato está STALE (viejo). ¿Qué pasa en pantalla?', ['Desaparece', 'Se sigue mostrando y se actualiza en la próxima oportunidad', 'Se muestra un error', 'Se borra de la caché'], 1, 'Stale no significa borrado. Se sigue mostrando, y se recarga cuando hay un motivo: montar, volver a la app o reconectar.'],
+  f1: ['Tres componentes piden la misma key al mismo tiempo. ¿Cuántas peticiones se hacen?', ['3', '1', '0', 'Depende de Axios'], 1, 'TanStack Query deduplica: una petición y el resultado se comparte.'],
+  m1: ['Después de crear una noticia con useMutation, ¿cómo logras que la lista se actualice?', ['Recargando la app', 'Con invalidateQueries de la lista', 'Llamando a useQuery otra vez', 'Con un useEffect'], 1, 'invalidateQueries marca la lista como vieja y la recarga si está en pantalla.'],
+  d1: ['Una query tiene enabled: false. ¿Qué valor tiene isLoading?', ['true', 'false'], 1, 'Está pending pero no está pidiendo (idle). isLoading = isPending && isFetching = false.'],
+  o1: ['En una actualización optimista, ¿para qué sirve la “foto” (snapshot)?', ['Para mostrarla en pantalla', 'Para restaurar los datos si el servidor falla', 'Para enviarla al servidor', 'Para la caché del navegador'], 1, 'Si el servidor falla, en onError restauras la foto y todo vuelve a como estaba.'],
+  g1: ['En useInfiniteQuery, ¿cómo indicas que ya no hay más páginas?', ['Regresando undefined en getNextPageParam', 'Con hasNextPage = 0', 'Lanzando un error', 'Con enabled: false'], 0, 'Si getNextPageParam regresa undefined, hasNextPage será false.'],
+  t1: ['¿Por qué no conviene reintentar un error 404?', ['Porque tarda mucho', 'Porque el recurso no existe y reintentar no lo arregla', 'Porque Axios no lo permite', 'Sí conviene siempre'], 1, 'Los errores 4xx (no existe, sin permiso) no se arreglan solos. Los 5xx o errores de red, quizá sí.'],
+  a1: ['¿Cuál es la principal ventaja de una key factory?', ['Hace las peticiones más rápidas', 'Evita errores de dedo y mantiene las keys consistentes', 'Reemplaza a Axios', 'Borra la caché'], 1, 'Todos usan la misma función para construir las keys, así la invalidación siempre funciona.'],
+  n1: ['En React Native, ¿qué necesitas para que funcione refetchOnWindowFocus?', ['Nada, funciona solo', 'Conectar focusManager con AppState', 'Usar fetch en lugar de Axios', 'Poner staleTime en 0'], 1, 'React Native no tiene eventos de ventana: le avisas a TanStack Query con focusManager.setFocused cuando cambia AppState.']
+};
+function renderMCQ(el, q) {
+  const [question, opts, ans, exp] = q;
+  el.innerHTML = `<p>${esc(question)}</p>${opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}<div class="exp"></div>`;
+  $$('.opt', el).forEach(b => b.onclick = () => {
+    if (el.classList.contains('answered')) return;
+    el.classList.add('answered'); const i = +b.dataset.i;
+    $$('.opt', el).forEach((x, k) => { if (k === ans) x.classList.add('ok'); else if (k === i) x.classList.add('bad'); });
+    $('.exp', el).innerHTML = (i === ans ? '✅ <b>¡Correcto!</b> ' : '❌ <b>No exactamente.</b> ') + esc(exp);
+  });
+}
+$$('.mcq[data-q]').forEach(el => renderMCQ(el, MCQ[el.dataset.q]));
+
+/* ================= QUIZ FINAL ================= */
+const QZ = [
+  [1, '¿Cuál es el trabajo de Axios en esta arquitectura?', ['Guardar datos en caché', 'Transportar peticiones HTTP (URL, token, errores HTTP)', 'Guardar el tema de la app', 'Invalidar queries'], 1, 'Axios es el repartidor: sabe cómo llegar al servidor. TanStack Query decide cuándo hace falta ir.'],
+  [1, '¿Qué dato NO debería vivir en TanStack Query?', ['Lista de noticias', 'Perfil del usuario', 'Si el menú lateral está abierto', 'Comentarios de un post'], 2, 'El menú abierto es client state: useState o Zustand.'],
+  [1, 'Con la configuración por defecto, ¿cuánto vale staleTime?', ['0', '30 s', '5 min', 'Infinity'], 0, 'Por defecto todo es viejo en cuanto llega. gcTime es el que vale 5 min.'],
+  [1, 'Tu queryFn usa fetch y recibe un 404. Si no haces throw, ¿qué pasa?', ['Se reintenta 3 veces', 'TanStack Query lo toma como éxito', 'Marca error', 'Se cancela'], 1, 'fetch no lanza error con 4xx/5xx: debes revisar res.ok y lanzar el error tú.'],
+  [2, 'Ya hay datos y se recargan en segundo plano. ¿status y fetchStatus?', ['pending / fetching', 'success / fetching', 'success / idle', 'pending / idle'], 1, 'Hay datos (success) y se está pidiendo (fetching).'],
+  [2, 'Nadie usa una query y pasan 5 minutos (gcTime por defecto). ¿Qué ocurre?', ['Se recarga', 'Se marca stale', 'Se borra de la caché', 'Nada'], 2, 'gcTime decide cuándo se borra una query inactiva.'],
+  [2, "invalidateQueries({ queryKey: ['news'] }) afecta a…", ["Solo ['news']", "Todas las keys que empiezan con 'news'", 'Todas las queries', "Solo ['news','list']"], 1, 'Se compara por el inicio de la key. Usa exact: true para una sola.'],
+  [2, '¿Para qué sirve enabled: !!userId?', ['Para reintentar', 'Para no ejecutar la query hasta tener userId', 'Para recargar cada cierto tiempo', 'Para guardar para siempre'], 1, 'Es el patrón de queries dependientes.'],
+  [3, 'En una actualización optimista, ¿por qué llamas cancelQueries en onMutate?', ['Para ahorrar batería', 'Para que una recarga en curso no pise tu cambio', 'Para borrar la caché', 'Es obligatorio'], 1, 'Una recarga que llegue después sobrescribiría tu cambio optimista con datos viejos.'],
+  [3, 'En useInfiniteQuery, ¿qué indica que no hay más páginas?', ['getNextPageParam regresa undefined', 'hasNextPage = 0', 'pageParam = -1', 'Lanzar un error'], 0, 'undefined (o null) hace que hasNextPage sea false.'],
+  [3, '¿Qué hace placeholderData: keepPreviousData?', ['Guarda en disco', 'Muestra los datos de la página anterior mientras carga la nueva', 'Evita la recarga', 'Duplica la caché'], 1, 'Evita parpadeos al cambiar de página o de filtro.'],
+  [4, 'En React Native, ¿cómo logras que refetchOnWindowFocus funcione?', ['Funciona solo', 'focusManager.setFocused con AppState', 'Con un useEffect en cada pantalla', 'No es posible'], 1, 'React Native no tiene eventos de ventana; conecta AppState con focusManager.'],
+  [4, '¿Cuál es la ventaja de queryOptions()?', ['Peticiones más rápidas', 'Reutilizar key + función + opciones, con tipos, en useQuery, prefetch y getQueryData', 'Reemplaza a Axios', 'Activa Suspense'], 1, 'Una sola definición, tipada y compartida.'],
+  [4, 'Persistes la caché 24 h, pero gcTime es 5 min. ¿Qué problema hay?', ['Ninguno', 'Las queries se borran de memoria antes y no se restauran', 'Se duplica la caché', 'Falla la compilación'], 1, 'gcTime debe ser igual o mayor al tiempo de persistencia.']
+];
+let qzFilter = 'all', qzAns = store.get('tqj-quiz', {});
+function qzRender() {
+  const lvl = { 1: '🟢 Básico', 2: '🔵 Intermedio', 3: '🟠 Avanzado', 4: '🔴 Experto' };
+  const list = QZ.map((q, i) => [q, i]).filter(([q]) => qzFilter === 'all' || q[0] == qzFilter);
+  $('#qzList').innerHTML = list.map(([q, i]) => { const a = qzAns[i]; return `<div class="mcq ${a !== undefined ? 'answered' : ''}" data-qi="${i}" style="--x:0"><small>${lvl[q[0]]}</small><p>${i + 1}. ${esc(q[1])}</p>${q[2].map((o, j) => `<button class="opt ${a !== undefined ? (j === q[3] ? 'ok' : j === a ? 'bad' : '') : ''}" data-o="${j}">${esc(o)}</button>`).join('')}<div class="exp">${a === q[3] ? '✅ <b>¡Correcto!</b> ' : '❌ <b>Respuesta:</b> ' + esc(q[2][q[3]]) + '. '}${esc(q[4])}</div></div>`; }).join('');
+  $$('#qzList .mcq').forEach(el => $$('.opt', el).forEach(o => o.onclick = () => { const i = +el.dataset.qi; if (qzAns[i] !== undefined) return; qzAns[i] = +o.dataset.o; store.set('tqj-quiz', qzAns); qzRender(); }));
+  const answered = list.filter(([, i]) => qzAns[i] !== undefined);
+  $('#qzScore').textContent = `${answered.filter(([q, i]) => qzAns[i] === q[3]).length} / ${list.length}`;
+  $$('#qzFilter .btn').forEach(b => b.classList.toggle('p', b.dataset.f == qzFilter));
+}
+$$('#qzFilter .btn').forEach(b => b.onclick = () => { qzFilter = b.dataset.f; qzRender(); });
+qzRender();
+
+/* ================= CÓDIGO, ANIMACIONES, TABS ================= */
+$$('script[type="text/x-code"]').forEach(s => {
+  const wrap = document.createElement('div');
+  let notes = null; const nx = s.nextElementSibling;
+  if (nx && nx.tagName === 'OL' && nx.classList.contains('notes')) { notes = [...nx.children].map(li => li.innerHTML); nx.remove(); }
+  s.replaceWith(wrap);
+  buildCode(wrap, s.textContent, s.dataset.title, notes);
+});
+$$('[data-story]').forEach(el => mountStory(el, STORIES[el.dataset.story]));
+$$('[data-tabs]').forEach(t => {
+  const g = t.dataset.tabs, tabs = $$('.tab', t), panes = $$(`[data-tp="${g}"]`);
+  tabs.forEach((tb, i) => tb.onclick = () => { tabs.forEach(x => x.classList.remove('on')); panes.forEach(x => x.classList.remove('on')); tb.classList.add('on'); panes[i].classList.add('on'); });
+});
+
+/* ================= NAVEGACIÓN Y PROGRESO ================= */
+$('#burger').onclick = () => $('#side').classList.toggle('open');
+$$('#side a').forEach(a => a.addEventListener('click', () => $('#side').classList.remove('open')));
+const doneSet = new Set(store.get('tqj-done', []));
+const totalDone = $$('[data-done]').length;
+function renderProgress() {
+  $$('[data-done]').forEach(b => { const on = doneSet.has(b.dataset.done); b.classList.toggle('on', on); b.textContent = on ? '✓ Completado' : 'Marcar como completado'; });
+  $$('#side a.nl').forEach(a => a.classList.toggle('done', doneSet.has(a.getAttribute('href').slice(1))));
+  const p = Math.round(doneSet.size / totalDone * 100); $('#pct').textContent = p + '%'; $('#pbar').style.width = p + '%';
+}
+$$('[data-done]').forEach(b => b.onclick = () => { const k = b.dataset.done; doneSet.has(k) ? doneSet.delete(k) : doneSet.add(k); store.set('tqj-done', [...doneSet]); renderProgress(); });
+renderProgress();
+const secObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) $$('#side a.nl').forEach(a => a.classList.toggle('act', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
+$$('section[data-track]').forEach(s => secObs.observe(s));
+</script>
+</body>
+</html>

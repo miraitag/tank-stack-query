@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Proyecto guiado MiniNews — TanStack Query + Axios + Zustand</title>
+<style>
+:root{
+  --bg:#0d1117;--bg2:#151b24;--card:#1b2330;--card2:#222c3b;--line:#2d3a4d;
+  --tx:#e6edf3;--mut:#9aa7b8;--dim:#6b7a8f;
+  --red:#ff4d5e;--ora:#ff9f43;--yel:#ffd166;--grn:#2ee59d;--blu:#4dabff;--pur:#b388ff;--cya:#39d0d8;--pnk:#ff7eb6;
+  --l1:#2ee59d;--l2:#4dabff;--l3:#ff9f43;--l4:#ff4d5e;--mono:"JetBrains Mono","Fira Code",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.7 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--blu)}
+code{font-family:var(--mono);font-size:.86em;background:#0a0e14;padding:1px 6px;border-radius:6px;color:var(--yel)}
+header.top{position:sticky;top:0;z-index:40;background:rgba(13,17,23,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 20px}
+.tl1{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.tl1 h1{font-size:1.02rem;margin:0}
+.tl1 h1 span{background:linear-gradient(90deg,var(--red),var(--ora),var(--yel));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tl1 a.back{font-size:.82rem;color:var(--mut);text-decoration:none;margin-left:auto}
+.stepper{display:flex;gap:6px;margin-top:10px;overflow-x:auto;padding-bottom:4px}
+.sd{flex:none;display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:99px;padding:4px 11px 4px 4px;cursor:pointer;font-size:.78rem;white-space:nowrap;font-family:inherit}
+.sd i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.72rem;border:2px solid var(--c);color:var(--c)}
+.sd.on{border-color:var(--c);color:var(--tx);box-shadow:0 0 0 1px var(--c) inset}
+.sd.on i{background:var(--c);color:#111}
+.sd.seen i{background:color-mix(in srgb,var(--c) 30%,transparent)}
+.pbar{height:4px;background:#0a0e14;border-radius:99px;margin-top:8px;overflow:hidden}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--l1),var(--l2),var(--l3),var(--l4));transition:width .5s}
+.tut{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:24px;max-width:1500px;margin:0 auto;padding:24px 20px 80px}
+@media(max-width:1150px){.tut{grid-template-columns:1fr}}
+.right{position:sticky;top:118px;align-self:start;max-height:calc(100vh - 130px);overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+@media(max-width:1150px){.right{position:static;max-height:none}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.panel>h5{margin:0 0 8px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;align-items:center;gap:8px}
+/* lección */
+.lesson{animation:enter .45s ease}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}}
+.lvl{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;border:1px solid var(--c);color:var(--c)}
+.lesson h2{font-size:1.8rem;margin:10px 0 4px;line-height:1.25}
+.goal{color:var(--mut);font-size:1.05rem;margin:0 0 12px}
+.chips span{display:inline-block;margin:3px 4px 3px 0;padding:3px 10px;border-radius:99px;font-size:.78rem;background:var(--card2);border:1px solid var(--line)}
+.lesson h3{margin:28px 0 8px;font-size:1.15rem}
+.simple{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--pur);border-radius:12px;padding:12px 18px;margin:16px 0}
+.simple::before{content:"🗣️ En palabras simples";display:block;font-weight:800;color:var(--pur);font-size:.8rem}
+.todo-list{counter-reset:t;list-style:none;padding:0;margin:10px 0}
+.todo-list li{position:relative;padding:9px 12px 9px 48px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin:6px 0}
+.todo-list li::before{counter-increment:t;content:counter(t);position:absolute;left:12px;top:9px;width:24px;height:24px;border-radius:50%;border:2px solid var(--grn);color:var(--grn);font-weight:800;font-size:.75rem;display:grid;place-items:center}
+.box{border-radius:12px;padding:12px 16px;margin:14px 0;background:var(--card);border:1px solid var(--line)}
+.box::before{display:block;font-weight:800;font-size:.8rem}
+.box.an{border-left:5px solid var(--yel)}.box.an::before{content:"💡 Imagínalo así";color:var(--yel)}
+.box.why{border-left:5px solid var(--blu)}.box.why::before{content:"🧠 ¿Por qué lo hacemos así?";color:var(--blu)}
+.box.wr{border-left:5px solid var(--red)}.box.wr::before{content:"⚠️ Ojo";color:var(--red)}
+.box.chk{border-left:5px solid var(--grn)}.box.chk::before{content:"✅ Al terminar este paso deberías ver";color:var(--grn)}
+.box.try{border-left:5px solid var(--pnk)}.box.try::before{content:"🧪 Pruébalo en la vista previa (panel derecho)";color:var(--pnk)}
+.box ul{margin:6px 0 0;padding-left:20px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-size:.76rem;text-transform:uppercase}
+.tw{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;overflow-x:auto;margin:12px 0}
+.ftabs{display:flex;gap:4px;flex-wrap:wrap;margin-top:12px}
+.ft{background:var(--bg2);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;padding:6px 12px;font:12px var(--mono);color:var(--mut);cursor:pointer;display:flex;gap:6px;align-items:center}
+.ft.on{background:#0a0e14;color:var(--tx)}
+.tagN,.tagM{font:800 .6rem system-ui;padding:1px 6px;border-radius:5px;color:#111;font-style:normal}
+.tagN{background:var(--grn)}.tagM{background:var(--yel)}
+#codeBox .codewrap{margin-top:0}
+#codeBox .code{border-top-left-radius:0}
+.legend{font-size:.8rem;color:var(--mut);margin:6px 0 0}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
+.btn{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 16px;cursor:pointer;font:inherit;font-size:.9rem;transition:.15s}
+.btn:hover{border-color:var(--blu)}
+.btn.p{background:linear-gradient(135deg,var(--red),var(--ora));color:#111;border:0;font-weight:800}
+.btn:disabled{opacity:.35;pointer-events:none}
+.btn.sm{padding:4px 10px;font-size:.76rem;border-radius:8px}
+/* árbol */
+.tree{font:12px/1.8 var(--mono);color:var(--mut)}
+.tree div{white-space:pre;display:flex;gap:6px;align-items:center;border-radius:6px;padding:0 4px}
+.tree .f.cl{cursor:pointer}.tree .f.cl:hover{background:var(--card2)}
+.tree .new{color:var(--grn);animation:tnew 1.4s ease}.tree .mod{color:var(--yel)}
+@keyframes tnew{0%{background:rgba(46,229,157,.4);transform:translateX(-10px);opacity:0}}
+.dotc{width:7px;height:7px;border-radius:50%;flex:none}
+/* vista previa */
+.browser{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.bbar{background:#e4e6ee;display:flex;align-items:center;gap:6px;padding:6px 10px}
+.bbar i{width:10px;height:10px;border-radius:50%;display:block}
+.bbar span{flex:1;margin-left:8px;background:#fff;border-radius:6px;font:11px var(--mono);color:#555;padding:3px 8px}
+#preview{display:block;height:470px;overflow:hidden;position:relative}
+.dt-row{display:flex;justify-content:space-between;gap:8px;align-items:center;font:11.5px var(--mono);padding:4px 7px;border-radius:7px;background:#0a0e14;margin:3px 0;border:1px solid var(--line)}
+.dt-row .k{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log{background:#0a0e14;border:1px solid var(--line);border-radius:10px;padding:8px;font:11.5px/1.55 var(--mono);max-height:180px;min-height:70px;overflow-y:auto;color:var(--mut);margin-top:8px}
+.log .net{color:var(--blu)}.log .tq{color:var(--ora)}.log .zs{color:var(--cya)}.log .ok{color:var(--grn)}.log .er{color:var(--red)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+label.cb{font-size:.78rem;color:var(--mut);display:flex;gap:5px;align-items:center}
+.lgd{display:flex;gap:10px;flex-wrap:wrap;font-size:.7rem;color:var(--mut);margin-top:6px}
+.final{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.final .box{margin:0}
+kbd{font:700 .72rem var(--mono);padding:1px 6px;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px}
+/* =================== MOTOR COMPARTIDO: animaciones narradas =================== */
+.story{background:linear-gradient(180deg,#18202c,#131922);border:1px solid var(--line);border-radius:16px;padding:16px;margin:20px 0}
+.st-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.st-head b{font-size:1rem}
+.st-meta{display:flex;gap:8px;align-items:center}
+.st-clock{font:700 .8rem var(--mono);color:var(--yel);background:#0a0e14;border:1px solid var(--line);border-radius:8px;padding:3px 9px}
+.st-clock:empty{display:none}
+.st-count{font-size:.78rem;color:var(--mut)}
+.st-stage{position:relative;padding:70px 0 40px}
+.st-actors{display:grid;gap:10px}
+.st-act{position:relative;text-align:center;border:2px solid var(--c);border-radius:14px;padding:10px 4px;background:#0a0e14;transition:opacity .35s,transform .35s,box-shadow .35s,filter .35s;color:var(--c)}
+.st-act .ic{font-size:1.6rem;display:block;line-height:1.25}
+.st-act b{display:block;font-size:.8rem}
+.st-act small{display:block;color:var(--mut);font-size:.66rem}
+.st-act.dim{opacity:.25;filter:grayscale(.85);transform:scale(.95)}
+.st-act.hot{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent),0 0 28px -6px var(--c);transform:translateY(-3px)}
+.st-act.hit{animation:hit .45s ease}
+@keyframes hit{40%{transform:scale(1.1);background:color-mix(in srgb,var(--c) 25%,#0a0e14)}}
+.st-bub{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#fff;color:#111;font:600 .74rem/1.3 system-ui,sans-serif;padding:6px 9px;border-radius:10px;width:max-content;max-width:170px;z-index:4;animation:bubin .35s ease both;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.st-bub::after{content:"";position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff}
+.st-act:first-child .st-bub{left:0;transform:none}.st-act:first-child .st-bub::after{left:22px}
+.st-act:last-child .st-bub{left:auto;right:0;transform:none}.st-act:last-child .st-bub::after{left:auto;right:16px}
+@keyframes bubin{from{opacity:0;margin-bottom:-8px}}
+.st-pk{position:absolute;top:0;left:0;z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:center}
+.st-pk i{width:16px;height:16px;border-radius:50%;background:var(--yel);box-shadow:0 0 16px var(--yel)}
+.st-pk span{font:700 .66rem var(--mono);background:var(--yel);color:#111;padding:1px 6px;border-radius:5px;margin-top:3px;white-space:nowrap}
+.st-pk.back i{background:var(--grn);box-shadow:0 0 16px var(--grn)}.st-pk.back span{background:var(--grn)}
+.st-pk.bad i{background:var(--red);box-shadow:0 0 16px var(--red)}.st-pk.bad span{background:var(--red);color:#fff}
+.st-panels{display:grid;grid-template-columns:1fr 1.25fr;gap:12px}
+@media(max-width:640px){.st-panels{grid-template-columns:1fr}.st-act small{display:none}.st-act .ic{font-size:1.25rem}.st-act b{font-size:.68rem}}
+.st-panel{background:#0a0e14;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:130px}
+.st-panel>small{display:block;color:var(--dim);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.st-row{display:flex;align-items:center;gap:8px;font:12px var(--mono);padding:5px 8px;border:1px solid var(--line);border-radius:8px;margin:4px 0;animation:bubin .3s both}
+.st-row .k{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-row em{font-style:normal;color:var(--mut);font-size:.7rem;margin-left:auto;white-space:nowrap}
+.stb{font:800 .6rem system-ui,sans-serif;padding:2px 7px;border-radius:5px;color:#111;flex:none;text-transform:uppercase}
+.stb.fresh{background:var(--grn)}.stb.stale{background:var(--yel)}.stb.fetching{background:var(--blu)}.stb.pending{background:var(--pur)}.stb.inactive{background:var(--dim)}.stb.error{background:var(--red);color:#fff}.stb.deleted{background:#444;color:#ccc}.stb.paused{background:var(--ora)}
+.st-empty{color:var(--dim);font-size:.8rem;text-align:center;padding:18px 0}
+.st-badges{margin-top:8px;font:11.5px/1.6 var(--mono);color:var(--mut);border-top:1px dashed var(--line);padding-top:6px}
+.st-badges:empty{display:none}
+.st-badges b{color:var(--tx)}
+.st-text{display:flex;gap:12px;align-items:flex-start;margin-top:12px;background:var(--card2);border-radius:12px;padding:12px 14px;font-size:1rem;line-height:1.6;min-height:76px}
+.st-text>div{animation:bubin .35s both}
+.st-num{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--ora));color:#111;font-weight:900;display:grid;place-items:center}
+.st-ctrl{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.st-ctrl button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 13px;cursor:pointer;font:inherit;font-size:.88rem}
+.st-ctrl button:hover{border-color:var(--ora)}
+.st-ctrl button.go{background:linear-gradient(135deg,var(--red),var(--ora));color:#111;border:0;font-weight:800}
+.st-ctrl button:disabled{opacity:.35;cursor:default}
+.st-dots{display:flex;gap:5px;margin-left:auto}
+.st-dots i{width:10px;height:10px;border-radius:50%;background:var(--line);cursor:pointer;transition:.2s}
+.st-dots i.on{background:var(--ora);transform:scale(1.25)}
+.st-dots i.seen{background:color-mix(in srgb,var(--ora) 45%,var(--line))}
+/* mini pantalla dentro de las animaciones */
+.ph{font-size:.8rem}
+.ph-card{background:#1b2330;border-radius:8px;padding:6px 9px;margin:4px 0;animation:bubin .3s both;display:flex;justify-content:space-between;gap:6px}
+.ph-card.ghost{opacity:.45;border:1px dashed var(--ora)}
+.ph-sk{height:24px;border-radius:7px;margin:5px 0;background:linear-gradient(90deg,#1b2330 25%,#2a3547 50%,#1b2330 75%);background-size:200% 100%;animation:shimmer 1.1s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.ph-note{font-size:.72rem;color:var(--blu);margin-bottom:4px}
+.ph-err{color:var(--red);font-size:.82rem;margin:6px 0}
+.ph-muted{color:var(--dim);text-align:center;padding:26px 0}
+.ph-btn{display:inline-block;background:var(--ora);color:#111;border-radius:7px;padding:3px 9px;font-weight:700;font-size:.72rem;margin-top:4px}
+.ph-spin{display:inline-block;width:10px;height:10px;border:2px solid var(--blu);border-top-color:transparent;border-radius:50%;animation:phs .7s linear infinite;vertical-align:middle}
+@keyframes phs{to{transform:rotate(360deg)}}
+/* =================== código comentado =================== */
+.codewrap{margin:14px 0}
+.code{background:#0a0e14;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.code .hd{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#0f141c;border-bottom:1px solid var(--line);font-size:.76rem;color:var(--mut)}
+.code .hd .cp{background:none;border:1px solid var(--line);color:var(--mut);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:.72rem}
+.code pre{margin:0;padding:10px 0;overflow-x:auto;font:12.5px/1.7 var(--mono);color:#d6deeb}
+.ln{display:block;padding:0 14px 0 0;white-space:pre;transition:background .2s}
+.ln b.n{display:inline-block;width:36px;text-align:right;color:#3b4a5e;font-weight:400;margin-right:14px;user-select:none}
+.ln.add{background:rgba(46,229,157,.09);box-shadow:inset 3px 0 0 var(--grn)}
+.ln.add b.n{color:var(--grn)}
+.ln.focus{background:rgba(255,209,102,.17)!important;box-shadow:inset 3px 0 0 var(--yel)!important}
+.mk{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--yel);color:#111;font:800 .64rem system-ui,sans-serif;font-style:normal;margin-left:10px;cursor:pointer;vertical-align:1px}
+.notes{list-style:none;padding:0;margin:8px 0 0}
+.notes li{position:relative;padding:9px 12px 9px 42px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--card);cursor:pointer;transition:.2s;font-size:.93rem;line-height:1.55}
+.notes li .nn{position:absolute;left:11px;top:10px;width:21px;height:21px;border-radius:50%;background:var(--yel);color:#111;font:800 .7rem system-ui,sans-serif;display:grid;place-items:center}
+.notes li:hover,.notes li.on{border-color:var(--yel);background:rgba(255,209,102,.08)}
+.notes-h{font-size:.78rem;color:var(--mut);margin:10px 0 0}
+.tk-c{color:#6b8a8a;font-style:italic}.tk-s{color:#ecc48d}.tk-k{color:#c792ea}.tk-f{color:#82aaff;font-weight:600}.tk-n{color:#f78c6c}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="tl1">
+    <h1>🧪 Proyecto guiado <span>MiniNews</span> · TanStack Query + Axios + Zustand</h1>
+    <a class="back" href="tanstack-query-academy.html">← Volver a la academia</a>
+  </div>
+  <div class="stepper" id="stepper"></div>
+  <div class="pbar"><i id="pbar"></i></div>
+</header>
+
+<div class="tut">
+  <div id="lesson"></div>
+  <aside class="right">
+    <div class="panel">
+      <h5><span>🖥️ Vista previa de tu app</span><button class="btn sm" id="cssToggle">🎨 Estilos: ON</button></h5>
+      <div class="browser"><div class="bbar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>localhost:5173</span></div><div id="preview"></div></div>
+      <div class="lgd">Datos simulados con la misma forma que JSONPlaceholder (cada petición tarda ~0.8 s).</div>
+    </div>
+    <div class="panel" id="dtPanel">
+      <h5><span>🛠️ Caché de TanStack Query + registro</span></h5>
+      <div class="row">
+        <button class="btn sm" id="dtFocus" title="Simula que el usuario vuelve a la pestaña">👁️ Volver a la app</button>
+        <button class="btn sm" id="dtAge" title="Envejece todos los datos 30 s">⏩ +30 s</button>
+        <button class="btn sm" id="dtClear">🗑️ Vaciar caché</button>
+        <label class="cb" id="failWrap"><input type="checkbox" id="failDel"> fallar al borrar</label>
+      </div>
+      <div id="dtList" style="margin-top:8px"></div>
+      <div class="log" id="log"></div>
+      <div class="lgd"><span style="color:var(--blu)">■ Axios/red</span><span style="color:var(--ora)">■ TanStack Query</span><span style="color:var(--cya)">■ Zustand</span><span style="color:var(--grn)">■ éxito</span><span style="color:var(--red)">■ error</span></div>
+    </div>
+    <div class="panel">
+      <h5><span>📂 Archivos del proyecto</span></h5>
+      <div class="tree" id="tree"></div>
+      <div class="lgd"><span><i class="tagN">NUEVO</i> creado en este paso</span><span><i class="tagM">MOD</i> modificado</span></div>
+    </div>
+  </aside>
+</div>
+
+<!-- ============ CÓDIGO DE CADA PASO ============ -->
+<!-- "+" al inicio = línea nueva · "⟦n⟧" al final = nota n -->
+
+<script type="text/x-code" id="s1-term">
++# 1) Crea el proyecto con React + TypeScript
++npm create vite@latest mini-news -- --template react-ts ⟦1⟧
++cd mini-news
++
++# 2) Instala las tres piezas del curso
++npm i axios @tanstack/react-query zustand ⟦2⟧
++
++# 3) Herramienta para VER la caché mientras desarrollas
++npm i -D @tanstack/react-query-devtools ⟦3⟧
++
++# 4) Arranca el servidor de desarrollo
++npm run dev ⟦4⟧
+</script>
+<script type="text/x-code" id="s1-app">
++export default function App() {
++  return (
++    <main>
++      <h1>📰 MiniNews</h1>
++      <p>Proyecto guiado: TanStack Query + Axios + Zustand</p>
++    </main>
++  );
++}
+</script>
+
+<script type="text/x-code" id="s2-css">
++/* ===== 1. Variables de diseño (colores, radios, sombras) ===== */ ⟦1⟧
++:root {
++  --bg: #f4f5f9;
++  --surface: #ffffff;
++  --text: #1d2330;
++  --muted: #6b7280;
++  --line: #e4e7ef;
++  --accent: #ff6b3d;
++  --accent-soft: #fff1eb;
++  --danger: #dc2626;
++  --radius: 14px;
++  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 6px 16px rgba(16, 24, 40, .06);
++  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
++  color: var(--text);
++  background: var(--bg);
++}
++
++*, *::before, *::after { box-sizing: border-box; }
++body { margin: 0; min-height: 100vh; background: var(--bg); }
++
++/* ===== 2. Estructura de la página ===== */ ⟦2⟧
++.app { max-width: 720px; margin: 0 auto; padding: 32px 16px 96px; }
++.app-header { margin-bottom: 20px; }
++.app-title { margin: 0; font-size: 1.75rem; letter-spacing: -.02em; }
++.app-subtitle { margin: 4px 0 0; color: var(--muted); }
++
++/* ===== 3. Botones ===== */ ⟦3⟧
++.btn {
++  border: 0; border-radius: 10px; padding: 10px 16px;
++  font: inherit; font-weight: 600; cursor: pointer;
++  transition: transform .15s, background .15s, opacity .15s;
++}
++.btn:active { transform: scale(.97); }
++.btn:disabled { opacity: .5; cursor: not-allowed; }
++.btn-primary { background: var(--accent); color: #fff; }
++.btn-primary:hover { background: #f05a2c; }
++.btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
++.btn-ghost:hover { border-color: var(--accent); }
++.icon-btn {
++  border: 0; background: transparent; font-size: 1.1rem; cursor: pointer;
++  width: 36px; height: 36px; border-radius: 50%; transition: background .15s;
++}
++.icon-btn:hover { background: var(--accent-soft); }
++
++/* ===== 4. Filtro de autores (chips) ===== */ ⟦4⟧
++.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
++.chip {
++  border: 1px solid var(--line); background: var(--surface); color: var(--text);
++  border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .9rem; cursor: pointer;
++  transition: all .15s;
++}
++.chip:hover { border-color: var(--accent); }
++.chip[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: #fff; }
++
++/* ===== 5. Formulario ===== */ ⟦5⟧
++.create-form { display: flex; gap: 8px; margin-bottom: 16px; }
++.input {
++  flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
++  font: inherit; background: var(--surface); outline: none;
++  transition: border-color .15s, box-shadow .15s;
++}
++.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
++
++/* ===== 6. Lista y tarjetas de noticias ===== */ ⟦6⟧
++.post-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
++.post-card {
++  display: flex; align-items: center; gap: 6px;
++  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
++  padding: 14px 10px 14px 16px; box-shadow: var(--shadow); cursor: pointer;
++  transition: transform .15s, border-color .15s;
++  animation: fade-in .3s ease both;
++}
++.post-card:hover { transform: translateY(-2px); border-color: var(--accent); }
++.post-card__body { flex: 1; min-width: 0; }
++.post-card__title { margin: 0 0 4px; font-size: 1rem; font-weight: 600; }
++.post-card__title::first-letter { text-transform: uppercase; }
++.post-card__meta { color: var(--muted); font-size: .8rem; }
++
++/* ===== 7. Estados: cargando, actualizando, error ===== */ ⟦7⟧
++.status {
++  display: flex; align-items: center; gap: 8px; min-height: 22px;
++  margin: 0 0 8px; color: var(--muted); font-size: .85rem;
++}
++.spinner {
++  width: 14px; height: 14px; border-radius: 50%;
++  border: 2px solid var(--accent); border-top-color: transparent;
++  animation: spin .7s linear infinite;
++}
++.skeleton {
++  height: 66px; border-radius: var(--radius);
++  background: linear-gradient(90deg, #e9ecf3 25%, #f5f6fa 50%, #e9ecf3 75%);
++  background-size: 200% 100%; animation: shimmer 1.2s infinite;
++}
++.error-box {
++  display: flex; align-items: center; justify-content: space-between; gap: 12px;
++  background: #fef2f2; border: 1px solid #fecaca; color: var(--danger);
++  border-radius: var(--radius); padding: 14px 16px;
++}
++.load-more { width: 100%; margin-top: 12px; }
++
++/* ===== 8. Detalle de la noticia ===== */ ⟦8⟧
++.detail {
++  background: var(--surface); border-radius: var(--radius); padding: 20px;
++  box-shadow: var(--shadow); animation: fade-in .3s ease both;
++}
++.detail__title { margin: 18px 0 8px; font-size: 1.4rem; line-height: 1.3; }
++.detail__title::first-letter { text-transform: uppercase; }
++.detail__body { color: #374151; line-height: 1.6; margin: 0; }
++.detail__subtitle { margin: 24px 0 8px; font-size: 1rem; }
++.comment {
++  margin: 8px 0; padding: 10px 14px; border-left: 3px solid var(--accent);
++  background: var(--bg); border-radius: 8px; font-size: .9rem;
++}
++
++/* ===== 9. Aviso flotante (toast) ===== */ ⟦9⟧
++.toast {
++  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
++  background: var(--text); color: #fff; padding: 12px 18px; border-radius: 12px;
++  box-shadow: var(--shadow); animation: toast-in .25s ease both; max-width: 90%;
++}
++
++/* ===== 10. Animaciones ===== */ ⟦10⟧
++@keyframes spin { to { transform: rotate(360deg); } }
++@keyframes shimmer { to { background-position: -200% 0; } }
++@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } }
++@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+</script>
+<script type="text/x-code" id="s2-app">
+export default function App() {
+  return (
++    <main className="app"> ⟦1⟧
++      <header className="app-header"> ⟦2⟧
++        <h1 className="app-title">📰 MiniNews</h1>
++        <p className="app-subtitle">Noticias con TanStack Query + Axios + Zustand</p>
++      </header>
+    </main>
+  );
+}
+</script>
+
+<script type="text/x-code" id="s3-client">
++import axios from 'axios';
++
++export const http = axios.create({ ⟦1⟧
++  baseURL: 'https://jsonplaceholder.typicode.com',
++  timeout: 10_000,
++});
++
++// Aquí agregarías el token: http.interceptors.request.use(...)
++http.interceptors.response.use( ⟦2⟧
++  response => response,
++  error => {
++    console.error('[HTTP]', error.config?.url, error.message);
++    return Promise.reject(error); ⟦3⟧
++  },
++);
+</script>
+<script type="text/x-code" id="s3-types">
++export type Post = { id: number; userId: number; title: string; body: string }; ⟦1⟧
++export type User = { id: number; name: string };
++export type Comment = { id: number; postId: number; name: string; body: string };
+</script>
+<script type="text/x-code" id="s3-api">
++import { http } from '../../api/client';
++import type { Comment, Post, User } from './types';
++
++export const PAGE_SIZE = 10;
++
++export const postsApi = { ⟦1⟧
++  list: (params: { userId?: number; page: number }, signal?: AbortSignal) => ⟦2⟧
++    http
++      .get<Post[]>('/posts', {
++        params: { userId: params.userId, _page: params.page, _limit: PAGE_SIZE },
++        signal, ⟦3⟧
++      })
++      .then(res => res.data), ⟦4⟧
++
++  detail: (id: number) => http.get<Post>(`/posts/${id}`).then(res => res.data),
++
++  comments: (postId: number) =>
++    http.get<Comment[]>(`/posts/${postId}/comments`).then(res => res.data),
++
++  create: (input: Omit<Post, 'id'>) => http.post<Post>('/posts', input).then(res => res.data),
++
++  remove: (id: number) => http.delete(`/posts/${id}`).then(() => id),
++};
++
++export const usersApi = {
++  list: () => http.get<User[]>('/users').then(res => res.data),
++};
+</script>
+
+<script type="text/x-code" id="s4-qc">
++import { QueryClient } from '@tanstack/react-query';
++
++export const queryClient = new QueryClient({ ⟦1⟧
++  defaultOptions: {
++    queries: {
++      staleTime: 30_000, ⟦2⟧
++      retry: 1, ⟦3⟧
++    },
++  },
++});
+</script>
+<script type="text/x-code" id="s4-main">
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
++import { QueryClientProvider } from '@tanstack/react-query';
++import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
++import { queryClient } from './lib/queryClient'; ⟦1⟧
+import App from './App';
+import './index.css';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
++    <QueryClientProvider client={queryClient}> ⟦2⟧
+      <App />
++      <ReactQueryDevtools initialIsOpen={false} /> ⟦3⟧
++    </QueryClientProvider>
+  </StrictMode>,
+);
+</script>
+
+<script type="text/x-code" id="s5-views">
++export function ListSkeleton({ rows = 4 }: { rows?: number }) { ⟦1⟧
++  return (
++    <div className="post-list" aria-busy="true">
++      {Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton" />)}
++    </div>
++  );
++}
++
++export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) { ⟦2⟧
++  return (
++    <div className="error-box" role="alert">
++      <span>😕 {message}</span>
++      {onRetry && <button className="btn btn-ghost" onClick={onRetry}>Reintentar</button>}
++    </div>
++  );
++}
++
++export function FetchingIndicator({ show }: { show: boolean }) { ⟦3⟧
++  return <p className="status">{show && <><span className="spinner" /> Actualizando…</>}</p>;
++}
+</script>
+<script type="text/x-code" id="s5-card">
++import type { Post } from '../types';
++
++export function PostCard({ post }: { post: Post }) { ⟦1⟧
++  return (
++    <li className="post-card">
++      <div className="post-card__body">
++        <h3 className="post-card__title">{post.title}</h3>
++        <span className="post-card__meta">Noticia #{post.id} · Autor {post.userId}</span>
++      </div>
++    </li>
++  );
++}
+</script>
+<script type="text/x-code" id="s5-list">
++import { useQuery } from '@tanstack/react-query';
++import { postsApi } from '../api';
++import { PostCard } from './PostCard';
++import { ErrorBox, FetchingIndicator, ListSkeleton } from '../../../components/StateViews';
++
++export function PostList() {
++  const { data, isPending, isError, error, isFetching, refetch } = useQuery({ ⟦1⟧
++    queryKey: ['posts'], ⟦2⟧
++    queryFn: ({ signal }) => postsApi.list({ page: 1 }, signal), ⟦3⟧
++  });
++
++  if (isPending) return <ListSkeleton />; ⟦4⟧
++  if (isError) return <ErrorBox message={error.message} onRetry={() => refetch()} />; ⟦5⟧
++
++  return (
++    <section>
++      <FetchingIndicator show={isFetching} /> ⟦6⟧
++      <ul className="post-list">
++        {data.map(post => <PostCard key={post.id} post={post} />)} ⟦7⟧
++      </ul>
++    </section>
++  );
++}
+</script>
+<script type="text/x-code" id="s5-app">
++import { PostList } from './features/posts/components/PostList';
++
+export default function App() {
+  return (
+    <main className="app">
+      <header className="app-header">
+        <h1 className="app-title">📰 MiniNews</h1>
+        <p className="app-subtitle">Noticias con TanStack Query + Axios + Zustand</p>
+      </header>
++      <PostList />
+    </main>
+  );
+}
+</script>
+
+<script type="text/x-code" id="s6-queries">
++import { queryOptions, useQuery } from '@tanstack/react-query';
++import { postsApi } from './api';
++
++export const postKeys = { ⟦1⟧
++  all: ['posts'] as const,
++  lists: () => [...postKeys.all, 'list'] as const,
++  list: (userId?: number) => [...postKeys.lists(), { userId }] as const,
++  details: () => [...postKeys.all, 'detail'] as const,
++  detail: (id: number) => [...postKeys.details(), id] as const,
++  comments: (id: number) => [...postKeys.detail(id), 'comments'] as const,
++};
++
++export const postListOptions = (userId?: number) => ⟦2⟧
++  queryOptions({
++    queryKey: postKeys.list(userId),
++    queryFn: ({ signal }) => postsApi.list({ userId, page: 1 }, signal),
++  });
++
++export const usePosts = (userId?: number) => useQuery(postListOptions(userId)); ⟦3⟧
+</script>
+<script type="text/x-code" id="s6-list">
++import { usePosts } from '../queries'; ⟦1⟧
+import { PostCard } from './PostCard';
+import { ErrorBox, FetchingIndicator, ListSkeleton } from '../../../components/StateViews';
+
+export function PostList() {
++  const { data, isPending, isError, error, isFetching, refetch } = usePosts(); ⟦2⟧
+
+  if (isPending) return <ListSkeleton />;
+  if (isError) return <ErrorBox message={error.message} onRetry={() => refetch()} />;
+
+  return (
+    <section>
+      <FetchingIndicator show={isFetching} />
+      <ul className="post-list">
+        {data.map(post => <PostCard key={post.id} post={post} />)}
+      </ul>
+    </section>
+  );
+}
+</script>
+
+<script type="text/x-code" id="s7-store">
++import { create } from 'zustand';
++
++type UiState = { ⟦1⟧
++  selectedUserId?: number;
++  selectUser: (id?: number) => void;
++};
++
++export const useUiStore = create<UiState>(set => ({ ⟦2⟧
++  selectedUserId: undefined,
++  selectUser: id => set({ selectedUserId: id }), ⟦3⟧
++}));
+</script>
+<script type="text/x-code" id="s7-queries">
+import { queryOptions, useQuery } from '@tanstack/react-query';
++import { postsApi, usersApi } from './api';
+
+export const postKeys = {
+  all: ['posts'] as const,
+  lists: () => [...postKeys.all, 'list'] as const,
+  list: (userId?: number) => [...postKeys.lists(), { userId }] as const,
+  details: () => [...postKeys.all, 'detail'] as const,
+  detail: (id: number) => [...postKeys.details(), id] as const,
+  comments: (id: number) => [...postKeys.detail(id), 'comments'] as const,
+};
+
+export const postListOptions = (userId?: number) =>
+  queryOptions({
+    queryKey: postKeys.list(userId),
+    queryFn: ({ signal }) => postsApi.list({ userId, page: 1 }, signal),
+  });
+
++export const usersOptions = queryOptions({ ⟦1⟧
++  queryKey: ['users'],
++  queryFn: () => usersApi.list(),
++  staleTime: Infinity, ⟦2⟧
++});
+
+export const usePosts = (userId?: number) => useQuery(postListOptions(userId));
++export const useUsers = () => useQuery(usersOptions);
+</script>
+<script type="text/x-code" id="s7-filter">
++import { useUsers } from '../queries';
++import { useUiStore } from '../../../store/useUiStore';
++
++export function AuthorFilter() {
++  const { data: users = [] } = useUsers(); ⟦1⟧
++  const selected = useUiStore(s => s.selectedUserId); ⟦2⟧
++  const selectUser = useUiStore(s => s.selectUser);
++
++  return (
++    <nav className="chips">
++      <button className="chip" aria-pressed={!selected} onClick={() => selectUser(undefined)}> ⟦3⟧
++        Todos
++      </button>
++      {users.map(user => (
++        <button key={user.id} className="chip" aria-pressed={selected === user.id} onClick={() => selectUser(user.id)}>
++          {user.name}
++        </button>
++      ))}
++    </nav>
++  );
++}
+</script>
+<script type="text/x-code" id="s7-list">
+import { usePosts } from '../queries';
++import { useUiStore } from '../../../store/useUiStore';
+import { PostCard } from './PostCard';
+import { ErrorBox, FetchingIndicator, ListSkeleton } from '../../../components/StateViews';
+
+export function PostList() {
++  const userId = useUiStore(s => s.selectedUserId); ⟦1⟧
++  const { data, isPending, isError, error, isFetching, refetch } = usePosts(userId); ⟦2⟧
+
+  if (isPending) return <ListSkeleton />;
+  if (isError) return <ErrorBox message={error.message} onRetry={() => refetch()} />;
+
+  return (
+    <section>
+      <FetchingIndicator show={isFetching} />
+      <ul className="post-list">
+        {data.map(post => <PostCard key={post.id} post={post} />)}
+      </ul>
+    </section>
+  );
+}
+</script>
+<script type="text/x-code" id="s7-app">
++import { AuthorFilter } from './features/posts/components/AuthorFilter';
+import { PostList } from './features/posts/components/PostList';
+
+export default function App() {
+  return (
+    <main className="app">
+      <header className="app-header">
+        <h1 className="app-title">📰 MiniNews</h1>
+        <p className="app-subtitle">Noticias con TanStack Query + Axios + Zustand</p>
+      </header>
++      <AuthorFilter />
+      <PostList />
+    </main>
+  );
+}
+</script>
+
+<script type="text/x-code" id="s8-store">
+import { create } from 'zustand';
+
+type UiState = {
+  selectedUserId?: number;
++  openPostId?: number; ⟦1⟧
+  selectUser: (id?: number) => void;
++  openPost: (id?: number) => void;
+};
+
+export const useUiStore = create<UiState>(set => ({
+  selectedUserId: undefined,
++  openPostId: undefined,
+  selectUser: id => set({ selectedUserId: id }),
++  openPost: id => set({ openPostId: id }), ⟦2⟧
+}));
+</script>
+<script type="text/x-code" id="s8-queries">
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import { postsApi, usersApi } from './api';
+
+export const postKeys = {
+  all: ['posts'] as const,
+  lists: () => [...postKeys.all, 'list'] as const,
+  list: (userId?: number) => [...postKeys.lists(), { userId }] as const,
+  details: () => [...postKeys.all, 'detail'] as const,
+  detail: (id: number) => [...postKeys.details(), id] as const,
+  comments: (id: number) => [...postKeys.detail(id), 'comments'] as const,
+};
+
+export const postListOptions = (userId?: number) =>
+  queryOptions({
+    queryKey: postKeys.list(userId),
+    queryFn: ({ signal }) => postsApi.list({ userId, page: 1 }, signal),
+  });
+
++export const postDetailOptions = (id: number) => ⟦1⟧
++  queryOptions({
++    queryKey: postKeys.detail(id),
++    queryFn: () => postsApi.detail(id),
++  });
++
++export const commentsOptions = (id: number) => ⟦2⟧
++  queryOptions({
++    queryKey: postKeys.comments(id),
++    queryFn: () => postsApi.comments(id),
++  });
+
+export const usersOptions = queryOptions({
+  queryKey: ['users'],
+  queryFn: () => usersApi.list(),
+  staleTime: Infinity,
+});
+
+export const usePosts = (userId?: number) => useQuery(postListOptions(userId));
+export const useUsers = () => useQuery(usersOptions);
+</script>
+<script type="text/x-code" id="s8-detail">
++import { useQuery } from '@tanstack/react-query';
++import { commentsOptions, postDetailOptions } from '../queries';
++import { useUiStore } from '../../../store/useUiStore';
++import { ErrorBox, ListSkeleton } from '../../../components/StateViews';
++
++export function PostDetail({ id }: { id: number }) {
++  const openPost = useUiStore(s => s.openPost);
++  const post = useQuery(postDetailOptions(id)); ⟦1⟧
++  const comments = useQuery({ ...commentsOptions(id), enabled: post.isSuccess }); ⟦2⟧
++
++  return (
++    <article className="detail">
++      <button className="btn btn-ghost" onClick={() => openPost(undefined)}>← Volver</button> ⟦3⟧
++
++      {post.isPending && <ListSkeleton rows={2} />}
++      {post.isError && <ErrorBox message={post.error.message} onRetry={() => post.refetch()} />}
++      {post.isSuccess && ( ⟦4⟧
++        <>
++          <h2 className="detail__title">{post.data.title}</h2>
++          <p className="detail__body">{post.data.body}</p>
++
++          <h3 className="detail__subtitle">💬 Comentarios</h3>
++          {comments.isLoading && <ListSkeleton rows={2} />} ⟦5⟧
++          {comments.data?.map(c => (
++            <blockquote key={c.id} className="comment">{c.body}</blockquote>
++          ))}
++        </>
++      )}
++    </article>
++  );
++}
+</script>
+<script type="text/x-code" id="s8-card">
++import { useQueryClient } from '@tanstack/react-query';
++import { postDetailOptions } from '../queries';
++import { useUiStore } from '../../../store/useUiStore';
+import type { Post } from '../types';
+
+export function PostCard({ post }: { post: Post }) {
++  const queryClient = useQueryClient(); ⟦1⟧
++  const openPost = useUiStore(s => s.openPost);
+
+  return (
++    <li
++      className="post-card"
++      onMouseEnter={() => queryClient.prefetchQuery(postDetailOptions(post.id))} ⟦2⟧
++      onClick={() => openPost(post.id)} ⟦3⟧
++    >
+      <div className="post-card__body">
+        <h3 className="post-card__title">{post.title}</h3>
+        <span className="post-card__meta">Noticia #{post.id} · Autor {post.userId}</span>
+      </div>
+    </li>
+  );
+}
+</script>
+<script type="text/x-code" id="s8-app">
+import { AuthorFilter } from './features/posts/components/AuthorFilter';
+import { PostList } from './features/posts/components/PostList';
++import { PostDetail } from './features/posts/components/PostDetail';
++import { useUiStore } from './store/useUiStore';
+
+export default function App() {
++  const openPostId = useUiStore(s => s.openPostId); ⟦1⟧
+
+  return (
+    <main className="app">
+      <header className="app-header">
+        <h1 className="app-title">📰 MiniNews</h1>
+        <p className="app-subtitle">Noticias con TanStack Query + Axios + Zustand</p>
+      </header>
++      {openPostId ? ( ⟦2⟧
++        <PostDetail id={openPostId} />
++      ) : (
++        <>
+          <AuthorFilter />
+          <PostList />
++        </>
++      )}
+    </main>
+  );
+}
+</script>
+
+<script type="text/x-code" id="s9-cache">
++import type { QueryClient } from '@tanstack/react-query';
++import { postKeys } from './queries';
++import type { Post } from './types';
++
++// 📌 El ÚNICO archivo que sabe que las listas en caché son Post[]
++export function prependPost(qc: QueryClient, post: Post) { ⟦1⟧
++  for (const key of [postKeys.list(undefined), postKeys.list(post.userId)]) { ⟦2⟧
++    qc.setQueryData<Post[]>(key, old => (old ? [post, ...old] : old)); ⟦3⟧
++  }
++}
+</script>
+<script type="text/x-code" id="s9-mut">
++import { useMutation, useQueryClient } from '@tanstack/react-query';
++import { postsApi } from './api';
++import { prependPost } from './cache';
++
++export function useCreatePost() {
++  const queryClient = useQueryClient();
++  return useMutation({ ⟦1⟧
++    mutationFn: postsApi.create, ⟦2⟧
++    onSuccess: created => { ⟦3⟧
++      prependPost(queryClient, { ...created, id: Date.now() }); ⟦4⟧
++      // Con un backend REAL bastaría con:
++      // return queryClient.invalidateQueries({ queryKey: postKeys.lists() });
++    },
++  });
++}
+</script>
+<script type="text/x-code" id="s9-form">
++import { useState, type FormEvent } from 'react';
++import { useCreatePost } from '../mutations';
++import { useUiStore } from '../../../store/useUiStore';
++
++export function CreatePostForm() {
++  const userId = useUiStore(s => s.selectedUserId) ?? 1;
++  const [title, setTitle] = useState(''); ⟦1⟧
++  const create = useCreatePost();
++
++  function handleSubmit(e: FormEvent<HTMLFormElement>) {
++    e.preventDefault();
++    create.mutate( ⟦2⟧
++      { title, body: 'Publicada desde MiniNews', userId },
++      { onSuccess: () => setTitle('') }, ⟦3⟧
++    );
++  }
++
++  return (
++    <form className="create-form" onSubmit={handleSubmit}>
++      <input
++        className="input"
++        value={title}
++        onChange={e => setTitle(e.target.value)}
++        placeholder="Escribe el título de una noticia…"
++        required
++      />
++      <button className="btn btn-primary" disabled={create.isPending}> ⟦4⟧
++        {create.isPending ? 'Publicando…' : 'Publicar'}
++      </button>
++    </form>
++  );
++}
+</script>
+<script type="text/x-code" id="s9-app">
+import { AuthorFilter } from './features/posts/components/AuthorFilter';
++import { CreatePostForm } from './features/posts/components/CreatePostForm';
+import { PostList } from './features/posts/components/PostList';
+import { PostDetail } from './features/posts/components/PostDetail';
+import { useUiStore } from './store/useUiStore';
+
+export default function App() {
+  const openPostId = useUiStore(s => s.openPostId);
+
+  return (
+    <main className="app">
+      <header className="app-header">
+        <h1 className="app-title">📰 MiniNews</h1>
+        <p className="app-subtitle">Noticias con TanStack Query + Axios + Zustand</p>
+      </header>
+      {openPostId ? (
+        <PostDetail id={openPostId} />
+      ) : (
+        <>
+          <AuthorFilter />
++          <CreatePostForm />
+          <PostList />
+        </>
+      )}
+    </main>
+  );
+}
+</script>
+
+<script type="text/x-code" id="s10-cache">
+import type { QueryClient } from '@tanstack/react-query';
+import { postKeys } from './queries';
+import type { Post } from './types';
+
+export function prependPost(qc: QueryClient, post: Post) {
+  for (const key of [postKeys.list(undefined), postKeys.list(post.userId)]) {
+    qc.setQueryData<Post[]>(key, old => (old ? [post, ...old] : old));
+  }
+}
+
++export function removePost(qc: QueryClient, id: number) { ⟦1⟧
++  qc.setQueriesData<Post[]>({ queryKey: postKeys.lists() }, old => old?.filter(p => p.id !== id)); ⟦2⟧
++}
+</script>
+<script type="text/x-code" id="s10-mut">
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { postsApi } from './api';
++import { postKeys } from './queries';
++import { prependPost, removePost } from './cache';
+
+export function useCreatePost() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postsApi.create,
+    onSuccess: created => {
+      prependPost(queryClient, { ...created, id: Date.now() });
+    },
+  });
+}
+
++export function useDeletePost() {
++  const queryClient = useQueryClient();
++  return useMutation({
++    mutationFn: postsApi.remove,
++
++    onMutate: async id => { ⟦1⟧
++      await queryClient.cancelQueries({ queryKey: postKeys.lists() }); ⟦2⟧
++      const snapshot = queryClient.getQueriesData({ queryKey: postKeys.lists() }); ⟦3⟧
++      removePost(queryClient, id); ⟦4⟧
++      return { snapshot }; ⟦5⟧
++    },
++
++    onError: (_error, _id, context) => {
++      context?.snapshot.forEach(([key, data]) => queryClient.setQueryData(key, data)); ⟦6⟧
++    },
++
++    // Backend real: onSettled: () => queryClient.invalidateQueries({ queryKey: postKeys.lists() }),
++  });
++}
+</script>
+<script type="text/x-code" id="s10-card">
+import { useQueryClient } from '@tanstack/react-query';
+import { postDetailOptions } from '../queries';
++import { useDeletePost } from '../mutations';
+import { useUiStore } from '../../../store/useUiStore';
+import type { Post } from '../types';
+
+export function PostCard({ post }: { post: Post }) {
+  const queryClient = useQueryClient();
+  const openPost = useUiStore(s => s.openPost);
++  const del = useDeletePost(); ⟦1⟧
+
+  return (
+    <li
+      className="post-card"
+      onMouseEnter={() => queryClient.prefetchQuery(postDetailOptions(post.id))}
+      onClick={() => openPost(post.id)}
+    >
+      <div className="post-card__body">
+        <h3 className="post-card__title">{post.title}</h3>
+        <span className="post-card__meta">Noticia #{post.id} · Autor {post.userId}</span>
+      </div>
++      <button
++        className="icon-btn"
++        aria-label="Borrar"
++        onClick={e => { e.stopPropagation(); del.mutate(post.id); }} ⟦2⟧
++      >
++        🗑️
++      </button>
+    </li>
+  );
+}
+</script>
+
+<script type="text/x-code" id="s11-queries">
++import { infiniteQueryOptions, queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query';
++import { PAGE_SIZE, postsApi, usersApi } from './api';
+
+export const postKeys = {
+  all: ['posts'] as const,
+  lists: () => [...postKeys.all, 'list'] as const,
+  list: (userId?: number) => [...postKeys.lists(), { userId }] as const,
+  details: () => [...postKeys.all, 'detail'] as const,
+  detail: (id: number) => [...postKeys.details(), id] as const,
+  comments: (id: number) => [...postKeys.detail(id), 'comments'] as const,
+};
+
++export const postListOptions = (userId?: number) =>
++  infiniteQueryOptions({ ⟦1⟧
++    queryKey: postKeys.list(userId),
++    queryFn: ({ pageParam, signal }) => postsApi.list({ userId, page: pageParam }, signal), ⟦2⟧
++    initialPageParam: 1, ⟦3⟧
++    getNextPageParam: (lastPage, _allPages, lastPageParam) => ⟦4⟧
++      lastPage.length < PAGE_SIZE ? undefined : lastPageParam + 1,
++  });
+
+export const postDetailOptions = (id: number) =>
+  queryOptions({ queryKey: postKeys.detail(id), queryFn: () => postsApi.detail(id) });
+
+export const commentsOptions = (id: number) =>
+  queryOptions({ queryKey: postKeys.comments(id), queryFn: () => postsApi.comments(id) });
+
+export const usersOptions = queryOptions({
+  queryKey: ['users'],
+  queryFn: () => usersApi.list(),
+  staleTime: Infinity,
+});
+
++export const usePosts = (userId?: number) => useInfiniteQuery(postListOptions(userId)); ⟦5⟧
+export const useUsers = () => useQuery(usersOptions);
+</script>
+<script type="text/x-code" id="s11-cache">
++import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+import { postKeys } from './queries';
+import type { Post } from './types';
+
++type PostPages = InfiniteData<Post[], number>; ⟦1⟧
+
+export function prependPost(qc: QueryClient, post: Post) {
+  for (const key of [postKeys.list(undefined), postKeys.list(post.userId)]) {
++    qc.setQueryData<PostPages>(key, old => ⟦2⟧
++      old && { ...old, pages: [[post, ...old.pages[0]], ...old.pages.slice(1)] },
++    );
+  }
+}
+
+export function removePost(qc: QueryClient, id: number) {
++  qc.setQueriesData<PostPages>({ queryKey: postKeys.lists() }, old => ⟦3⟧
++    old && { ...old, pages: old.pages.map(page => page.filter(p => p.id !== id)) },
++  );
+}
+</script>
+<script type="text/x-code" id="s11-list">
+import { usePosts } from '../queries';
+import { useUiStore } from '../../../store/useUiStore';
+import { PostCard } from './PostCard';
+import { ErrorBox, FetchingIndicator, ListSkeleton } from '../../../components/StateViews';
+
+export function PostList() {
+  const userId = useUiStore(s => s.selectedUserId);
++  const { data, isPending, isError, error, isFetching, refetch,
++          fetchNextPage, hasNextPage, isFetchingNextPage } = usePosts(userId); ⟦1⟧
+
+  if (isPending) return <ListSkeleton />;
+  if (isError) return <ErrorBox message={error.message} onRetry={() => refetch()} />;
+
++  const posts = data.pages.flat(); ⟦2⟧
+
+  return (
+    <section>
++      <FetchingIndicator show={isFetching && !isFetchingNextPage} /> ⟦3⟧
+      <ul className="post-list">
++        {posts.map(post => <PostCard key={post.id} post={post} />)}
+      </ul>
++      {hasNextPage && ( ⟦4⟧
++        <button
++          className="btn btn-ghost load-more"
++          onClick={() => fetchNextPage()}
++          disabled={isFetchingNextPage}
++        >
++          {isFetchingNextPage ? 'Cargando…' : 'Cargar más'}
++        </button>
++      )}
+    </section>
+  );
+}
+</script>
+
+<script type="text/x-code" id="s12-qc">
++import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
++import { isAxiosError } from 'axios';
++import { useUiStore } from '../store/useUiStore';
++
++const toast = (msg: string) => useUiStore.getState().showToast(msg); ⟦1⟧
+
+export const queryClient = new QueryClient({
++  queryCache: new QueryCache({ ⟦2⟧
++    onError: (error, query) => {
++      if (query.state.data !== undefined) toast(`No se pudo actualizar: ${error.message}`);
++    },
++  }),
++  mutationCache: new MutationCache({ ⟦3⟧
++    onError: error => toast(`Error: ${error.message}`),
++  }),
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
++      retry: (failureCount, error) => { ⟦4⟧
++        if (isAxiosError(error) && error.response && error.response.status < 500) return false;
++        return failureCount < 2;
++      },
+    },
+  },
+});
+</script>
+<script type="text/x-code" id="s12-store">
+import { create } from 'zustand';
+
+type UiState = {
+  selectedUserId?: number;
+  openPostId?: number;
++  toast?: string; ⟦1⟧
+  selectUser: (id?: number) => void;
+  openPost: (id?: number) => void;
++  showToast: (msg: string) => void;
++  hideToast: () => void;
+};
+
+export const useUiStore = create<UiState>(set => ({
+  selectedUserId: undefined,
+  openPostId: undefined,
++  toast: undefined,
+  selectUser: id => set({ selectedUserId: id }),
+  openPost: id => set({ openPostId: id }),
++  showToast: msg => set({ toast: msg }),
++  hideToast: () => set({ toast: undefined }),
+}));
+</script>
+<script type="text/x-code" id="s12-favs">
++import { create } from 'zustand';
++import { persist } from 'zustand/middleware';
++
++type FavState = { ids: number[]; toggle: (id: number) => void };
++
++export const useFavorites = create<FavState>()(
++  persist( ⟦1⟧
++    set => ({
++      ids: [],
++      toggle: id =>
++        set(s => ({ ids: s.ids.includes(id) ? s.ids.filter(x => x !== id) : [...s.ids, id] })), ⟦2⟧
++    }),
++    { name: 'mini-news-favs' }, ⟦3⟧
++  ),
++);
+</script>
+<script type="text/x-code" id="s12-toast">
++import { useEffect } from 'react';
++import { useUiStore } from '../store/useUiStore';
++
++export function Toast() {
++  const toast = useUiStore(s => s.toast);
++  const hide = useUiStore(s => s.hideToast);
++
++  useEffect(() => { ⟦1⟧
++    if (!toast) return;
++    const timer = setTimeout(hide, 3000);
++    return () => clearTimeout(timer);
++  }, [toast, hide]);
++
++  if (!toast) return null;
++  return <div role="alert" className="toast">{toast}</div>; ⟦2⟧
++}
+</script>
+<script type="text/x-code" id="s12-card">
+import { useQueryClient } from '@tanstack/react-query';
+import { postDetailOptions } from '../queries';
+import { useDeletePost } from '../mutations';
+import { useUiStore } from '../../../store/useUiStore';
++import { useFavorites } from '../../../store/useFavorites';
+import type { Post } from '../types';
+
+export function PostCard({ post }: { post: Post }) {
+  const queryClient = useQueryClient();
+  const openPost = useUiStore(s => s.openPost);
++  const isFav = useFavorites(s => s.ids.includes(post.id)); ⟦1⟧
++  const toggleFav = useFavorites(s => s.toggle);
+  const del = useDeletePost();
+
+  return (
+    <li
+      className="post-card"
+      onMouseEnter={() => queryClient.prefetchQuery(postDetailOptions(post.id))}
+      onClick={() => openPost(post.id)}
+    >
+      <div className="post-card__body">
+        <h3 className="post-card__title">{post.title}</h3>
+        <span className="post-card__meta">Noticia #{post.id} · Autor {post.userId}</span>
+      </div>
++      <button
++        className="icon-btn"
++        aria-label="Favorito"
++        onClick={e => { e.stopPropagation(); toggleFav(post.id); }} ⟦2⟧
++      >
++        {isFav ? '⭐' : '☆'}
++      </button>
+      <button
+        className="icon-btn"
+        aria-label="Borrar"
+        onClick={e => { e.stopPropagation(); del.mutate(post.id); }}
+      >
+        🗑️
+      </button>
+    </li>
+  );
+}
+</script>
+<script type="text/x-code" id="s12-app">
+import { AuthorFilter } from './features/posts/components/AuthorFilter';
+import { CreatePostForm } from './features/posts/components/CreatePostForm';
+import { PostList } from './features/posts/components/PostList';
+import { PostDetail } from './features/posts/components/PostDetail';
++import { Toast } from './components/Toast';
+import { useUiStore } from './store/useUiStore';
+
+export default function App() {
+  const openPostId = useUiStore(s => s.openPostId);
+
+  return (
+    <main className="app">
+      <header className="app-header">
+        <h1 className="app-title">📰 MiniNews</h1>
+        <p className="app-subtitle">Noticias con TanStack Query + Axios + Zustand</p>
+      </header>
+      {openPostId ? (
+        <PostDetail id={openPostId} />
+      ) : (
+        <>
+          <AuthorFilter />
+          <CreatePostForm />
+          <PostList />
+        </>
+      )}
++      <Toast /> ⟦1⟧
+    </main>
+  );
+}
+</script>
+
+<script>
+/* =================== MOTOR COMPARTIDO =================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+/* ---------- resaltado de código ---------- */
+const TOK = /(\/\/.*|\/\*.*?\*\/|^\s*#.*)|('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)|\b(const|let|var|function|return|import|from|export|default|async|await|if|else|new|true|false|null|undefined|type|as|for|of|try|catch|throw|typeof)\b|\b(useQuery|useMutation|useQueryClient|useInfiniteQuery|useSuspenseQuery|useQueries|queryOptions|infiniteQueryOptions|QueryClient|QueryClientProvider|QueryCache|MutationCache|create|persist|axios|invalidateQueries|setQueryData|setQueriesData|getQueryData|getQueriesData|cancelQueries|prefetchQuery|focusManager|onlineManager|keepPreviousData|npm)\b|(\b\d[\d_]*\b)/g;
+function hl(src) {
+  let out = '', last = 0, m; TOK.lastIndex = 0;
+  while ((m = TOK.exec(src))) {
+    if (m[0] === '') { TOK.lastIndex++; continue; }
+    out += esc(src.slice(last, m.index));
+    const c = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : m[4] ? 'f' : 'n';
+    out += `<span class="tk-${c}">${esc(m[0])}</span>`; last = TOK.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+/* Formato de los snippets:
+   - línea que empieza con "+"  → línea NUEVA (verde)
+   - "⟦n⟧" al final de la línea → marcador que se conecta con la nota n */
+function parseCode(src) {
+  return src.replace(/^\n+|\s+$/g, '').split('\n').map(l => {
+    let add = false; if (l.startsWith('+')) { add = true; l = l.slice(1); }
+    let mark = null; const m = l.match(/\s*⟦(\d+)⟧\s*$/);
+    if (m) { mark = +m[1]; l = l.slice(0, m.index); }
+    return { add, text: l, mark };
+  });
+}
+const plainCode = src => parseCode(src).map(l => l.text).join('\n');
+function buildCode(container, src, title, notes) {
+  const lines = parseCode(src);
+  const body = lines.map((L, i) => `<span class="ln ${L.add ? 'add' : ''}" data-m="${L.mark ?? ''}"><b class="n">${i + 1}</b>${hl(L.text) || ' '}${L.mark ? `<i class="mk" data-m="${L.mark}" title="Ver explicación ${L.mark}">${L.mark}</i>` : ''}</span>`).join('');
+  container.classList.add('codewrap');
+  container.innerHTML = `<div class="code"><div class="hd"><span>${esc(title || 'código')}</span><button class="cp">Copiar</button></div><pre>${body}</pre></div>` +
+    (notes && notes.length ? `<p class="notes-h">👇 Toca un número (en el código o aquí) para resaltar la línea y leer qué hace.</p><ol class="notes">${notes.map((n, i) => `<li data-m="${i + 1}"><span class="nn">${i + 1}</span>${n}</li>`).join('')}</ol>` : '');
+  const raw = lines.map(l => l.text).join('\n');
+  $('.cp', container).onclick = e => {
+    const done = () => { e.target.textContent = '¡Copiado!'; setTimeout(() => e.target.textContent = 'Copiar', 1300); };
+    navigator.clipboard ? navigator.clipboard.writeText(raw).then(done, done) : done();
+  };
+  const focus = m => {
+    $$('.ln', container).forEach(l => l.classList.toggle('focus', l.dataset.m === String(m)));
+    $$('.notes li', container).forEach(li => li.classList.toggle('on', li.dataset.m === String(m)));
+  };
+  $$('.notes li', container).forEach(li => { li.onmouseenter = () => focus(li.dataset.m); li.onclick = () => focus(li.dataset.m); });
+  $$('.mk', container).forEach(k => k.onclick = () => { focus(k.dataset.m); $(`.notes li[data-m="${k.dataset.m}"]`, container)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+}
+
+/* ---------- animaciones narradas (story player) ---------- */
+const ACT = {
+  zs: ['📋', 'Zustand', 'estado de la UI', 'var(--cya)'],
+  ui: ['📱', 'Pantalla', 'tu componente', 'var(--pur)'],
+  tq: ['🧊', 'TanStack Query', 'caché inteligente', 'var(--ora)'],
+  ax: ['🚚', 'Axios', 'mensajero HTTP', 'var(--blu)'],
+  api: ['🌐', 'Servidor', 'la API', 'var(--grn)']
+};
+const NEWS = ['Banxico mantiene tasas', 'Nuevo tren en Toluca', 'Récord en el maratón', 'IA en hospitales', 'Festival en Morelia', 'Sube el turismo'];
+const SCR = {
+  off: '<div class="ph-muted">📴 Pantalla cerrada</div>',
+  skel: (n = 4) => '<div class="ph-sk"></div>'.repeat(n),
+  list: (n = 4, note = '', from = 0) => (note ? `<div class="ph-note">${note}</div>` : '') + NEWS.slice(from, from + n).map(t => `<div class="ph-card">📰 ${t}</div>`).join(''),
+  items: (arr, note = '') => (note ? `<div class="ph-note">${note}</div>` : '') + arr.map(t => typeof t === 'string' ? `<div class="ph-card">${t}</div>` : `<div class="ph-card ${t[1] || ''}">${t[0]}</div>`).join(''),
+  err: (m = 'No se pudieron cargar las noticias') => `<div class="ph-err">😕 ${m}</div><span class="ph-btn">Reintentar</span>`,
+  text: h => `<div style="padding:6px 2px">${h}</div>`
+};
+const UPD = '<span class="ph-spin"></span> actualizando en segundo plano…';
+function B(status, fetch) {
+  const y = v => v ? '✅' : '❌';
+  const isPending = status === 'pending', isFetching = fetch === 'fetching';
+  return `status: <b>${status}</b> · fetchStatus: <b>${fetch}</b><br>isPending ${y(isPending)} · isLoading ${y(isPending && isFetching)} · isFetching ${y(isFetching)} · isError ${y(status === 'error')}`;
+}
+function mountStory(el, S) {
+  if (!S) { el.innerHTML = '<p>Animación no encontrada</p>'; return; }
+  const F = S.frames; let i = 0, auto = false, playing = 0; const seen = new Set([0]);
+  el.classList.add('story');
+  el.innerHTML = `
+    <div class="st-head"><b>🎬 ${S.title}</b><div class="st-meta"><span class="st-clock"></span><span class="st-count"></span></div></div>
+    <div class="st-stage"><div class="st-actors" style="grid-template-columns:repeat(${S.actors.length},1fr)">
+      ${S.actors.map(k => `<div class="st-act" data-k="${k}" style="--c:${ACT[k][3]}"><span class="ic">${ACT[k][0]}</span><b>${ACT[k][1]}</b><small>${ACT[k][2]}</small></div>`).join('')}
+    </div></div>
+    ${S.noPanels ? '' : `<div class="st-panels"><div class="st-panel"><small>📱 Lo que ve el usuario</small><div class="ph st-screen"></div></div><div class="st-panel"><small>🗄️ ${S.cacheTitle || 'Caché de TanStack Query'}</small><div class="st-rows"></div><div class="st-badges"></div></div></div>`}
+    <div class="st-text"><span class="st-num">1</span><div></div></div>
+    <div class="st-ctrl"><button data-c="reset" title="Volver al inicio">⏮</button><button data-c="prev">◀ Anterior</button><button data-c="next" class="go">Siguiente ▶</button><button data-c="auto">⏯ Reproducir todo</button><div class="st-dots">${F.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>`;
+  const stateAt = n => { const s = { screen: '', cache: [], badges: '', clock: '' }; for (let k = 0; k <= n; k++) ['screen', 'cache', 'badges', 'clock'].forEach(p => { if (F[k][p] !== undefined) s[p] = F[k][p]; }); return s; };
+  function draw(animate) {
+    const f = F[i], st = stateAt(i), token = ++playing;
+    $$('.st-bub', el).forEach(b => b.remove()); $$('.st-pk', el).forEach(p => p.remove());
+    $$('.st-act', el).forEach(a => {
+      const k = a.dataset.k;
+      a.classList.toggle('dim', !!f.on && !f.on.includes(k));
+      a.classList.toggle('hot', !!f.hot && f.hot.includes(k));
+      if (f.say && f.say[k]) { const b = document.createElement('div'); b.className = 'st-bub'; b.innerHTML = f.say[k]; a.appendChild(b); }
+    });
+    if (!S.noPanels) {
+      $('.st-screen', el).innerHTML = st.screen || '<div class="ph-muted">—</div>';
+      $('.st-rows', el).innerHTML = st.cache.length ? st.cache.map(r => `<div class="st-row"><span class="stb ${r[1]}">${r[1] === 'pending' ? 'sin datos' : r[1]}</span><span class="k">${esc(r[0])}</span><em>${r[2] || ''}</em></div>`).join('') : `<div class="st-empty">${S.cacheEmpty || 'Vacía: todavía no hay nada guardado'}</div>`;
+      $('.st-badges', el).innerHTML = st.badges || '';
+    }
+    $('.st-clock', el).textContent = st.clock || '';
+    $('.st-count', el).textContent = `Paso ${i + 1} de ${F.length}`;
+    $('.st-num', el).textContent = i + 1;
+    $('.st-text>div', el).innerHTML = f.text; $('.st-text>div', el).style.animation = 'none'; void $('.st-text>div', el).offsetWidth; $('.st-text>div', el).style.animation = '';
+    $$('.st-dots i', el).forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('seen', seen.has(k)); });
+    $('[data-c=prev]', el).disabled = i === 0; $('[data-c=next]', el).disabled = i === F.length - 1;
+    if (animate && f.move) playMoves(f.move, token);
+  }
+  async function playMoves(moves, token) {
+    for (const mv of moves) { if (token !== playing) return; await packet(...mv); }
+  }
+  function packet(a, b, label, kind) {
+    return new Promise(res => {
+      const stage = $('.st-stage', el), A = $(`.st-act[data-k="${a}"]`, el), Bb = $(`.st-act[data-k="${b}"]`, el);
+      if (!A || !Bb) return res();
+      const pk = document.createElement('div');
+      pk.className = 'st-pk ' + (kind || (S.actors.indexOf(b) < S.actors.indexOf(a) ? 'back' : ''));
+      pk.innerHTML = `<i></i>${label ? `<span>${esc(label)}</span>` : ''}`;
+      stage.appendChild(pk);
+      const sr = stage.getBoundingClientRect(), ar = A.getBoundingClientRect(), br = Bb.getBoundingClientRect();
+      pk.style.top = (ar.bottom - sr.top + 6) + 'px';
+      const w = pk.offsetWidth;
+      let x1 = ar.left + ar.width / 2 - sr.left - w / 2, x2 = br.left + br.width / 2 - sr.left - w / 2;
+      const clamp = x => Math.max(0, Math.min(x, sr.width - w)); x1 = clamp(x1); x2 = clamp(x2);
+      const anim = pk.animate([{ transform: `translateX(${x1}px)` }, { transform: `translateX(${x2}px)` }], { duration: 950, easing: 'ease-in-out', fill: 'forwards' });
+      anim.onfinish = () => { Bb.classList.remove('hit'); void Bb.offsetWidth; Bb.classList.add('hit'); setTimeout(() => { pk.remove(); res(); }, 260); };
+    });
+  }
+  const go = (n, animate = true) => { if (n < 0 || n >= F.length) return; i = n; seen.add(n); draw(animate); };
+  async function autoplay() {
+    auto = !auto; $('[data-c=auto]', el).textContent = auto ? '⏸ Pausa' : '⏯ Reproducir todo';
+    if (auto && i === F.length - 1) go(0);
+    while (auto) {
+      const f = F[i]; await sleep(2600 + (f.move ? f.move.length * 1250 : 0));
+      if (!auto) break;
+      if (i >= F.length - 1) { auto = false; $('[data-c=auto]', el).textContent = '⏯ Reproducir todo'; break; }
+      go(i + 1);
+    }
+  }
+  $$('.st-ctrl button', el).forEach(b => b.onclick = () => {
+    const c = b.dataset.c;
+    if (c !== 'auto' && auto) { auto = false; $('[data-c=auto]', el).textContent = '⏯ Reproducir todo'; }
+    if (c === 'next') go(i + 1); if (c === 'prev') go(i - 1, false); if (c === 'reset') go(0); if (c === 'auto') autoplay();
+  });
+  $$('.st-dots i', el).forEach(d => d.onclick = () => go(+d.dataset.k));
+  draw(false);
+}
+
+</script>
+<script>
+/* ======================================================= */
+/* ANIMACIONES DE CADA PASO                                */
+/* ======================================================= */
+const P = (t, id, uid) => `📰 ${t}`;
+const STORIES = {
+  final: { title: 'Así fluye la app terminada', actors: ['zs', 'ui', 'tq', 'ax', 'api'], frames: [
+    { text: 'Esta es la app que vas a construir. Tiene 5 piezas, y cada una tiene un solo trabajo. Avanza con <b>Siguiente ▶</b> para ver cómo colaboran.', say: { zs: 'Decisiones de la UI', ui: 'Lo que ves', tq: 'Caché', ax: 'Mensajero', api: 'Los datos reales' } },
+    { text: 'El usuario abre la app. La lista pide sus datos a TanStack Query, que no tiene nada guardado y manda a Axios al servidor.', move: [['ui', 'tq', "['posts','list']"], ['tq', 'ax', 'queryFn'], ['ax', 'api', 'GET /posts']], screen: SCR.skel(), cache: [["['posts','list',{}]", 'fetching', '']] },
+    { text: 'Los datos regresan, se guardan en la caché y aparecen en pantalla.', move: [['api', 'ax', '200'], ['ax', 'tq', '10 posts'], ['tq', 'ui', 'data']], screen: SCR.list(4), cache: [["['posts','list',{}]", 'fresh', '10 noticias']] },
+    { text: 'El usuario elige al autor “Ana”. Esa decisión va a <b>Zustand</b>. La lista lee el filtro y pide <code>[\'posts\',\'list\',{userId:1}]</code>.', move: [['ui', 'zs', 'selectUser(1)'], ['zs', 'ui', 'userId=1'], ['ui', 'tq', "{userId:1}"], ['tq', 'api', 'GET ?userId=1']], cache: [["['posts','list',{}]", 'inactive', ''], ["['posts','list',{userId:1}]", 'fresh', '']], screen: SCR.list(3, 'Autor: Ana') },
+    { text: 'Publica una noticia: <b>useMutation</b> la envía con Axios y, al confirmarse, la agrega a la caché. Borra otra: desaparece <b>al instante</b> (optimista).', move: [['ui', 'tq', 'mutate()'], ['tq', 'api', 'POST /posts'], ['api', 'tq', '201']], screen: SCR.items(['📰 <b>Mi primera noticia</b> ✨', '📰 Banxico mantiene tasas', '📰 Nuevo tren en Toluca']) },
+    { text: 'Y si algo falla, un aviso (toast) aparece abajo. Todo esto lo construirás en 12 pasos. ¡Vamos! 🚀', screen: SCR.items(['📰 Banxico mantiene tasas', '📰 Nuevo tren en Toluca']) + '<div class="ph-err">🔔 Error: no se pudo borrar</div>' }
+  ] },
+  piezas: { title: 'Tres paquetes, tres trabajos', actors: ['ui', 'tq', 'ax', 'zs'], noPanels: true, frames: [
+    { text: '<code>npm create vite</code> crea un proyecto de <b>React</b>: la parte de la pantalla. Por ahora solo hay pantalla y nada más.', on: ['ui'], hot: ['ui'], say: { ui: '¡Hola! Soy tu app 👋' } },
+    { text: '<b>Axios</b> llega a la caja de herramientas: será el mensajero que habla con el servidor.', on: ['ui', 'ax'], hot: ['ax'], say: { ax: 'Yo llevo y traigo datos 🚚' } },
+    { text: '<b>TanStack Query</b> será el refrigerador inteligente: guardará los datos del servidor y decidirá cuándo pedirlos.', on: ['ui', 'ax', 'tq'], hot: ['tq'], say: { tq: 'Yo guardo y decido 🧊' } },
+    { text: '<b>Zustand</b> será la pizarra: guardará decisiones de la interfaz, como qué filtro eligió el usuario.', on: ['ui', 'ax', 'tq', 'zs'], hot: ['zs'], say: { zs: 'Yo anoto decisiones 📋' } },
+    { text: 'Ya están instalados, pero <b>todavía no se conocen</b>. En los siguientes pasos los conectamos uno por uno.', say: { ui: '¿Y ahora qué?' } }
+  ] },
+  axios: { title: 'Axios solo, sin TanStack Query', actors: ['ui', 'ax', 'api'], cacheTitle: 'Caché', cacheEmpty: '🤷 No hay caché todavía: Axios no guarda nada', frames: [
+    { text: 'Algún código llama a <code>postsApi.list({ page: 1 })</code>. Esta función usa la instancia <code>http</code> de Axios.', move: [['ui', 'ax', 'postsApi.list()']], say: { ax: 'Armo la URL: baseURL + /posts' } },
+    { text: 'Axios construye la petición completa: <code>https://jsonplaceholder…/posts?_page=1&amp;_limit=10</code> y la envía.', move: [['ax', 'api', 'GET /posts?_page=1']] },
+    { text: 'El servidor responde con un JSON. Axios lo convierte en objetos de JavaScript y el interceptor de respuesta lo deja pasar.', move: [['api', 'ax', '200 + JSON'], ['ax', 'ui', 'Post[]']], screen: SCR.list(3) },
+    { text: 'Si el servidor fallara (por ejemplo, un 500), el interceptor registra el error y lo vuelve a lanzar con <code>Promise.reject</code>. Así, quien llamó se entera de que falló.', move: [['api', 'ax', '💥 500', 'bad'], ['ax', 'ui', 'Error', 'bad']], say: { ax: 'Lo registro y lo paso 🚨' }, screen: SCR.err('Request failed with status code 500') },
+    { text: 'Si se vuelve a llamar, Axios hace <b>otra petición idéntica</b>. No recuerda nada. Ese es el problema que resolverá TanStack Query.', move: [['ui', 'ax', 'otra vez'], ['ax', 'api', 'GET otra vez']], say: { api: '¿Otra vez? 🙄' }, screen: SCR.skel(3) }
+  ] },
+  qc: { title: 'Conectar el refrigerador', actors: ['ui', 'tq'], frames: [
+    { text: '<code>new QueryClient()</code> crea el refrigerador. Por ahora está <b>vacío</b>.', on: ['tq'], hot: ['tq'], say: { tq: 'Listo, pero vacío' } },
+    { text: '<code>&lt;QueryClientProvider&gt;</code> envuelve a <code>&lt;App /&gt;</code>. Es como enchufar el refri: ahora cualquier componente puede usar <code>useQuery</code>.', move: [['tq', 'ui', 'Provider 🔌']], say: { ui: '¡Ya tengo acceso!' } },
+    { text: 'En <code>defaultOptions</code> dijimos <code>staleTime: 30_000</code>: cada dato estará fresco 30 segundos. Y <code>retry: 1</code>: si una petición falla, se reintenta una vez.', on: ['tq'], hot: ['tq'], say: { tq: 'Fresco 30 s, 1 reintento' } },
+    { text: 'Las <b>Devtools</b> agregan un botón flotante en tu navegador para ver qué hay en la caché. En esta página, el panel “Caché de TanStack Query” hace lo mismo.', on: ['ui', 'tq'], screen: SCR.text('Botón flotante de Devtools 🌸 abajo a la derecha') }
+  ] },
+  primer: { title: 'Tu primer useQuery por dentro', actors: ['ui', 'tq', 'ax', 'api'], frames: [
+    { text: '<code>PostList</code> aparece y llama a <code>useQuery({ queryKey: [\'posts\'] })</code>. No hay datos: <code>isPending</code> es true y se ve el <b>skeleton</b>.', move: [['ui', 'tq', "['posts']"]], screen: SCR.skel(), cache: [["['posts']", 'fetching', '']], badges: B('pending', 'fetching') },
+    { text: 'TanStack Query ejecuta la <code>queryFn</code>, que llama a <code>postsApi.list</code> (Axios).', move: [['tq', 'ax', 'queryFn({signal})'], ['ax', 'api', 'GET /posts']] },
+    { text: 'Llega la respuesta: se guarda en la caché como <b>fresh</b> y <code>PostList</code> se vuelve a dibujar con <code>data</code>: aparecen las <code>PostCard</code>.', move: [['api', 'ax', '200'], ['ax', 'tq', '10 posts'], ['tq', 'ui', 'data']], screen: SCR.list(4), cache: [["['posts']", 'fresh', '10 noticias']], badges: B('success', 'idle') },
+    { text: 'Pasan 30 s: el dato es <b>stale</b>. No pasa nada visible.', on: ['tq'], cache: [["['posts']", 'stale', 'edad 30 s']], clock: '⏱️ +30 s' },
+    { text: 'El usuario vuelve a la pestaña: como está stale, se recarga en segundo plano. <code>FetchingIndicator</code> muestra “Actualizando…” sin ocultar la lista.', move: [['tq', 'api', 'GET /posts'], ['api', 'tq', '200'], ['tq', 'ui', 'data']], screen: SCR.list(4, UPD), cache: [["['posts']", 'fresh', 'recargado']], badges: B('success', 'fetching') }
+  ] },
+  keys: { title: 'La key factory fabrica etiquetas', actors: ['ui', 'tq'], frames: [
+    { text: 'Antes, la key estaba escrita a mano: <code>[\'posts\']</code>. Si mañana otra persona escribe <code>[\'post\']</code>, tendrías dos cajas distintas sin darte cuenta.', on: ['ui'], say: { ui: "['posts'] ¿o era ['post']? 🤔" } },
+    { text: 'Ahora todas las keys salen de <code>postKeys</code>. <code>postKeys.list()</code> fabrica <code>[\'posts\',\'list\',{}]</code>.', move: [['ui', 'tq', 'postKeys.list()']], cache: [["['posts','list',{}]", 'fresh', 'lista (todos)']] },
+    { text: 'Más adelante <code>postKeys.list(1)</code> fabricará <code>[\'posts\',\'list\',{userId:1}]</code>, y <code>postKeys.detail(5)</code> fabricará <code>[\'posts\',\'detail\',5]</code>.', cache: [["['posts','list',{}]", 'fresh', ''], ["['posts','list',{userId:1}]", 'fresh', 'paso 7'], ["['posts','detail',5]", 'fresh', 'paso 8']] },
+    { text: 'Como todas cuelgan de <code>[\'posts\',\'list\']</code>, puedes actualizar <b>todas las listas</b> de un jalón usando <code>postKeys.lists()</code>. Lo usaremos para borrar en el paso 10.', on: ['tq'], say: { tq: 'Todo lo que empieza con posts/list' }, cache: [["['posts','list',{}]", 'stale', '⟳ afectada'], ["['posts','list',{userId:1}]", 'stale', '⟳ afectada'], ["['posts','detail',5]", 'fresh', 'no se toca']] }
+  ] },
+  zustand: { title: 'Zustand dirige qué se pide', actors: ['zs', 'ui', 'tq', 'api'], frames: [
+    { text: 'La app arranca. <code>AuthorFilter</code> pide los autores con <code>useUsers()</code>. Como tienen <code>staleTime: Infinity</code>, se pedirán una sola vez.', move: [['ui', 'tq', "['users']"], ['tq', 'api', 'GET /users'], ['api', 'tq', '3 autores']], cache: [["['users']", 'fresh', '∞ nunca caduca'], ["['posts','list',{}]", 'fresh', '']], screen: SCR.text('[Todos] [Ana] [Beto] [Carla]') + SCR.list(2) },
+    { text: 'El usuario toca <b>Ana</b>. <code>selectUser(1)</code> guarda la decisión en Zustand.', move: [['ui', 'zs', 'selectUser(1)']], say: { zs: 'selectedUserId = 1' } },
+    { text: '<code>PostList</code> está suscrito a <code>selectedUserId</code>, así que se vuelve a dibujar y llama a <code>usePosts(1)</code>. <b>La key cambió</b> → TanStack Query pide las noticias de Ana.', move: [['zs', 'ui', 'userId = 1'], ['ui', 'tq', '{userId:1}'], ['tq', 'api', 'GET ?userId=1'], ['api', 'tq', '200']], cache: [["['users']", 'fresh', ''], ["['posts','list',{}]", 'inactive', 'guardada'], ["['posts','list',{userId:1}]", 'fresh', 'Ana']], screen: SCR.text('[Todos] [<b>Ana</b>] [Beto] [Carla]') + SCR.list(2, '', 2) },
+    { text: 'El usuario regresa a <b>Todos</b>: esa caja sigue en caché y fresca → aparece <b>al instante</b>, sin petición.', move: [['ui', 'zs', 'selectUser()'], ['zs', 'ui', 'undefined'], ['ui', 'tq', '{}'], ['tq', 'ui', '⚡ caché']], say: { tq: 'Esta ya la tengo ⚡' }, cache: [["['users']", 'fresh', ''], ["['posts','list',{}]", 'fresh', 'desde caché'], ["['posts','list',{userId:1}]", 'inactive', '']], screen: SCR.text('[<b>Todos</b>] [Ana] [Beto] [Carla]') + SCR.list(2) },
+    { text: 'Fíjate: Zustand guarda <b>un número</b> (el id del autor), nunca la lista de noticias. Las noticias viven solo en TanStack Query.', on: ['zs', 'tq'], say: { zs: 'Solo guardo el id: 1', tq: 'Yo guardo las noticias' } }
+  ] },
+  detalle: { title: 'Prefetch + detalle + comentarios', actors: ['zs', 'ui', 'tq', 'api'], frames: [
+    { text: 'El usuario pasa el mouse sobre una tarjeta. <code>onMouseEnter</code> llama a <code>prefetchQuery(postDetailOptions(5))</code>: el detalle se pide <b>antes del clic</b>.', move: [['ui', 'tq', 'prefetch(5)'], ['tq', 'api', 'GET /posts/5'], ['api', 'tq', '200']], cache: [["['posts','detail',5]", 'fresh', 'precargado']], screen: SCR.items(['📰 Banxico mantiene tasas', '👆 Nuevo tren en Toluca', '📰 Récord en el maratón']) },
+    { text: 'Hace clic. <code>openPost(5)</code> guarda en Zustand qué noticia está abierta, y <code>App</code> muestra <code>PostDetail</code> en lugar de la lista.', move: [['ui', 'zs', 'openPost(5)'], ['zs', 'ui', 'openPostId=5']] },
+    { text: '<code>PostDetail</code> llama a <code>useQuery(postDetailOptions(5))</code>: ¡ya está en caché! Aparece <b>al instante</b>.', move: [['ui', 'tq', "['posts','detail',5]"], ['tq', 'ui', '⚡']], screen: SCR.items(['<b>Nuevo tren en Toluca</b>', 'La nueva ruta conectará…']), say: { tq: 'Lo tenía listo ⚡' } },
+    { text: 'La query de comentarios tenía <code>enabled: post.isSuccess</code>. Ahora que el post existe, se activa y pide los comentarios.', move: [['tq', 'api', 'GET /posts/5/comments'], ['api', 'tq', '200'], ['tq', 'ui', 'comentarios']], cache: [["['posts','detail',5]", 'fresh', ''], ["['posts','detail',5,'comments']", 'fresh', '5 comentarios']], screen: SCR.items(['<b>Nuevo tren en Toluca</b>', 'La nueva ruta conectará…', '💬 ¡Excelente noticia!', '💬 ¿Cuándo abre?']) },
+    { text: '“← Volver” llama a <code>openPost(undefined)</code>: regresa la lista, que sigue en caché. Todo instantáneo.', move: [['ui', 'zs', 'openPost()'], ['zs', 'ui', 'lista']], screen: SCR.list(3) }
+  ] },
+  crear: { title: 'Publicar una noticia', actors: ['ui', 'tq', 'ax', 'api'], frames: [
+    { text: 'El usuario escribe un título y presiona <b>Publicar</b>. <code>create.mutate({...})</code> arranca la mutation; el botón muestra “Publicando…”.', move: [['ui', 'tq', 'mutate()']], screen: SCR.items([['✏️ Mi primera noticia · <i>Publicando…</i>', 'ghost'], '📰 Banxico mantiene tasas', '📰 Nuevo tren en Toluca']), badges: 'create → isPending: <b>true</b>', cache: [["['posts','list',{}]", 'fresh', '10 noticias']] },
+    { text: 'La <code>mutationFn</code> es <code>postsApi.create</code>: Axios hace el POST.', move: [['tq', 'ax', 'postsApi.create'], ['ax', 'api', 'POST /posts']] },
+    { text: 'El servidor responde <b>201 Created</b> con la noticia (JSONPlaceholder siempre manda <code>id: 101</code>, por eso usamos un id local).', move: [['api', 'ax', '201'], ['ax', 'tq', 'post creado']], badges: 'create → isSuccess: <b>true</b>' },
+    { text: '<code>onSuccess</code> llama a <code>prependPost</code>, que pone la noticia al inicio de la lista <b>directo en la caché</b> con <code>setQueryData</code>. La pantalla se actualiza sin otra petición.', move: [['tq', 'ui', 'lista + nueva']], cache: [["['posts','list',{}]", 'fresh', '11 noticias']], screen: SCR.items(['📰 <b>Mi primera noticia</b> ✨', '📰 Banxico mantiene tasas', '📰 Nuevo tren en Toluca']), say: { tq: 'setQueryData ✍️' } },
+    { text: 'El input se limpia gracias al <code>onSuccess</code> que le pasamos a <code>mutate</code>. Con un backend real, en lugar de <code>setQueryData</code> bastaría con <code>invalidateQueries</code>.', on: ['ui'], badges: '' }
+  ] },
+  borrar: { title: 'Borrar al instante con rollback', actors: ['ui', 'tq', 'ax', 'api'], frames: [
+    { text: 'El usuario toca 🗑️ en “Nuevo tren en Toluca”. <code>e.stopPropagation()</code> evita que el clic también abra el detalle.', on: ['ui'], screen: SCR.items(['📰 Banxico mantiene tasas', '📰 Nuevo tren en Toluca 🗑️', '📰 Récord en el maratón']), cache: [["['posts','list',{}]", 'fresh', '3'], ["['posts','list',{userId:2}]", 'fresh', '1']] },
+    { text: '<code>onMutate</code>: cancela recargas y toma una <b>foto de TODAS las listas</b> con <code>getQueriesData</code> (la noticia puede estar en “Todos” y en la de su autor).', on: ['tq'], say: { tq: '📸 Foto de 2 listas' } },
+    { text: '<code>removePost</code> la quita de todas las listas con <code>setQueriesData</code>. Desaparece <b>ya</b>.', move: [['tq', 'ui', 'sin "tren"']], screen: SCR.items(['📰 Banxico mantiene tasas', '📰 Récord en el maratón']), cache: [["['posts','list',{}]", 'fresh', '2 (optimista)'], ["['posts','list',{userId:2}]", 'fresh', '0 (optimista)']] },
+    { text: 'Mientras tanto, Axios envía el DELETE.', move: [['tq', 'ax', 'postsApi.remove'], ['ax', 'api', 'DELETE /posts/2']] },
+    { text: '<b>Si el servidor falla:</b> <code>onError</code> recorre la foto y restaura cada lista con <code>setQueryData</code>. La noticia vuelve. ↩️', move: [['api', 'ax', '💥 500', 'bad'], ['ax', 'tq', 'error', 'bad'], ['tq', 'ui', 'restaurar']], screen: SCR.items(['📰 Banxico mantiene tasas', '📰 Nuevo tren en Toluca ↩️', '📰 Récord en el maratón']), cache: [["['posts','list',{}]", 'fresh', '3 (rollback)'], ["['posts','list',{userId:2}]", 'fresh', '1 (rollback)']] }
+  ] },
+  infinito: { title: 'De lista simple a páginas', actors: ['ui', 'tq', 'api'], cacheTitle: 'Forma de los datos en caché', frames: [
+    { text: 'Antes, la caché de la lista era un array simple: <code>Post[]</code>.', on: ['tq'], cache: [['data → [p1, p2, … p10]', 'fresh', 'Post[]']] },
+    { text: 'Con <code>useInfiniteQuery</code>, la forma cambia: <code>{ pages: Post[][], pageParams: number[] }</code>. Empieza con la página 1.', move: [['ui', 'tq', 'usePosts()'], ['tq', 'api', 'GET _page=1'], ['api', 'tq', '10']], cache: [['pages[0] → p1 … p10', 'fresh', ''], ['pageParams → [1]', 'fresh', '']], screen: SCR.list(3) },
+    { text: 'El usuario toca <b>Cargar más</b> → <code>fetchNextPage()</code>. <code>getNextPageParam</code> vio 10 elementos (página llena), así que pide la página 2.', move: [['ui', 'tq', 'fetchNextPage()'], ['tq', 'api', 'GET _page=2'], ['api', 'tq', '10']], cache: [['pages[0] → p1 … p10', 'fresh', ''], ['pages[1] → p11 … p20', 'fresh', ''], ['pageParams → [1, 2]', 'fresh', '']], screen: SCR.list(6) },
+    { text: 'Como la forma de la caché cambió, <code>prependPost</code> y <code>removePost</code> tenían que cambiar. Pero viven en <b>un solo archivo</b> (<code>cache.ts</code>), así que <code>mutations.ts</code> no se toca. 🎯', on: ['tq'], say: { tq: 'Solo cambió cache.ts 😎' } }
+  ] },
+  experto: { title: 'Errores globales y favoritos', actors: ['zs', 'ui', 'tq', 'ax', 'api'], frames: [
+    { text: 'El usuario intenta borrar y el servidor falla. Además del rollback, el <code>MutationCache.onError</code> global se ejecuta.', move: [['tq', 'api', 'DELETE'], ['api', 'tq', '💥 500', 'bad']], say: { tq: 'Error global detectado' } },
+    { text: 'Ese código está <b>fuera de React</b> (en <code>queryClient.ts</code>), así que usa <code>useUiStore.getState().showToast()</code> para escribir el mensaje en Zustand.', move: [['tq', 'zs', 'showToast()']], say: { zs: 'toast = "Error: …"' } },
+    { text: 'El componente <code>&lt;Toast /&gt;</code> lee <code>toast</code> de Zustand y lo muestra. A los 3 s llama a <code>hideToast()</code>.', move: [['zs', 'ui', 'toast']], screen: SCR.list(2) + '<div class="ph-err">🔔 Error: Request failed with status code 500</div>' },
+    { text: 'Los favoritos (⭐) son una decisión local del usuario: viven en Zustand con <code>persist</code>, que los guarda en <code>localStorage</code>. No tocan el servidor ni la caché de TanStack Query.', move: [['ui', 'zs', 'toggle(5)']], say: { zs: 'Guardado en localStorage 💾' }, screen: SCR.items(['📰 Banxico mantiene tasas ☆', '📰 Nuevo tren en Toluca ⭐']) },
+    { text: 'Y el <code>retry</code> inteligente: si el error es 4xx (no existe, sin permiso), no reintenta; si es 5xx o de red, reintenta hasta 2 veces.', on: ['tq', 'api'], say: { tq: '404 → me rindo · 500 → reintento' } }
+  ] }
+};
+
+/* ======================================================= */
+/* PASOS                                                   */
+/* ======================================================= */
+const LV = { 0: ['Intro', 'var(--pur)'], 1: ['🟢 Básico', 'var(--l1)'], 2: ['🔵 Intermedio', 'var(--l2)'], 3: ['🟠 Avanzado', 'var(--l3)'], 4: ['🔴 Experto', 'var(--l4)'], 5: ['🏁 Final', 'var(--yel)'] };
+const FILES = [
+  ['package.json', 1], ['src/main.tsx', 1], ['src/App.tsx', 1], ['src/index.css', 2],
+  ['src/api/client.ts', 3], ['src/features/posts/types.ts', 3], ['src/features/posts/api.ts', 3],
+  ['src/lib/queryClient.ts', 4],
+  ['src/components/StateViews.tsx', 5], ['src/features/posts/components/PostCard.tsx', 5], ['src/features/posts/components/PostList.tsx', 5],
+  ['src/features/posts/queries.ts', 6],
+  ['src/store/useUiStore.ts', 7], ['src/features/posts/components/AuthorFilter.tsx', 7],
+  ['src/features/posts/components/PostDetail.tsx', 8],
+  ['src/features/posts/mutations.ts', 9], ['src/features/posts/cache.ts', 9], ['src/features/posts/components/CreatePostForm.tsx', 9],
+  ['src/store/useFavorites.ts', 12], ['src/components/Toast.tsx', 12]
+];
+const fileColor = p => /\.css$/.test(p) ? 'var(--pnk)' : /api\/client|posts\/api|types/.test(p) ? 'var(--blu)' : /store\//.test(p) ? 'var(--cya)' : /queries|mutations|cache|lib\//.test(p) ? 'var(--ora)' : /components|App|main/.test(p) ? 'var(--pur)' : 'var(--dim)';
+
+const STEPS = [
+ { lv: 0, title: 'Qué vamos a construir', sim: 12, story: 'final', files: [],
+   goal: 'Conocer la app final y el plan antes de escribir código.', chips: ['MiniNews', 'el plan', 'cómo usar esta guía'],
+   simple: `<p>Vamos a construir <b>MiniNews</b>, una app de noticias. Ya está funcionando en el panel derecho: juega con ella un momento. Puedes filtrar por autor, abrir una noticia, publicar, borrar, cargar más y marcar favoritos.</p>
+   <p>La construiremos <b>de a poquito</b>: en cada paso agregas una sola idea nueva y ves inmediatamente su efecto en la vista previa. Si algo no te queda claro, la animación de cada paso te muestra qué pasa por dentro.</p>`,
+   more: `<h3>Cómo usar cada paso</h3>
+   <ol class="todo-list"><li>Lee <b>“En palabras simples”</b>: la idea del paso sin tecnicismos.</li><li>Mira la <b>animación</b> con <b>Siguiente ▶</b>: verás cómo viajan los datos.</li><li>Sigue la lista <b>“Lo que vas a hacer”</b> y copia los archivos. Las líneas <b style="color:var(--grn)">verdes</b> son las nuevas.</li><li>Toca los <b style="color:var(--yel)">números amarillos</b> del código para leer qué hace cada línea.</li><li>Haz lo que dice <b>“Pruébalo”</b> en la vista previa y revisa el registro de eventos.</li></ol>
+   <div class="tw"><table><tr><th>Pasos</th><th>Nivel</th><th>Qué agregas</th></tr>
+   <tr><td>1 – 5</td><td style="color:var(--l1)">Básico</td><td>Proyecto, estilos, Axios, QueryClient y tu primer useQuery</td></tr>
+   <tr><td>6 – 8</td><td style="color:var(--l2)">Intermedio</td><td>Keys ordenadas, filtro con Zustand, detalle con prefetch</td></tr>
+   <tr><td>9 – 11</td><td style="color:var(--l3)">Avanzado</td><td>Publicar, borrar optimista, “cargar más”</td></tr>
+   <tr><td>12</td><td style="color:var(--l4)">Experto</td><td>Errores globales, reintentos inteligentes, favoritos guardados</td></tr></table></div>
+   <div class="box why">Usamos <b>React + Vite + TypeScript</b> porque se levanta en un minuto en cualquier computadora, y <b>JSONPlaceholder</b> como API gratuita (no necesitas backend). Todo lo de TanStack Query, Axios y Zustand funciona igual en React Native.</div>
+   <p>⌨️ Puedes navegar con <kbd>←</kbd> <kbd>→</kbd>. Tu paso actual se guarda solo.</p>` },
+
+ { lv: 1, title: 'Crear el proyecto', sim: 1, story: 'piezas',
+   goal: 'Tener la app vacía corriendo, con las tres librerías instaladas.', chips: ['Vite', 'npm', 'dependencias'],
+   simple: `<p>Primero necesitamos un proyecto de React vacío. <b>Vite</b> es una herramienta que lo crea en segundos y lo corre en tu navegador. Después instalamos las tres piezas del curso. Instalarlas no hace nada todavía: es como comprar las herramientas antes de empezar a construir.</p>`,
+   todo: ['Abre una terminal en la carpeta donde guardas tus proyectos.', 'Copia y ejecuta los comandos de la pestaña <b>terminal</b>, uno por uno.', 'Abre <code>src/App.tsx</code>, borra todo y pega el código de la pestaña <b>App.tsx</b>.', 'Borra el archivo <code>src/App.css</code>: no lo usaremos.', 'Abre <code>http://localhost:5173</code> en tu navegador.'],
+   files: [['terminal', 's1-term', 'N', ['Crea una carpeta <code>mini-news</code> con un proyecto de React + TypeScript listo para usar.', 'Instala las tres librerías del curso: Axios (mensajero), TanStack Query (caché) y Zustand (pizarra).', '<code>-D</code> significa “solo para desarrollo”: las Devtools no se incluyen en la app final.', 'Levanta un servidor local. Cada vez que guardes un archivo, el navegador se actualiza solo.']], ['src/App.tsx', 's1-app', 'N', []]],
+   check: ['Una página blanca con “📰 MiniNews” y un texto debajo, <b>sin estilos</b> (se ve muy simple: lo arreglamos en el paso 2).'],
+   tryIt: ['Mira la vista previa: así de sencilla se ve una app sin CSS.'] },
+
+ { lv: 1, title: 'Estilos de la app', sim: 2, story: null,
+   goal: 'Darle a MiniNews un diseño limpio y moderno con un solo archivo CSS.', chips: ['CSS', 'variables', 'clases', 'animaciones'],
+   simple: `<p>Antes de traer datos, preparamos la “ropa” de la app. Todo el diseño vive en <code>src/index.css</code> (Vite ya lo importa en <code>main.tsx</code>). Usamos <b>clases con nombres claros</b> (<code>post-card</code>, <code>chip</code>, <code>skeleton</code>) que usarán los componentes de los siguientes pasos.</p>
+   <p>Arriba del archivo definimos <b>variables CSS</b> (colores, radio de las esquinas, sombra). Si mañana quieres cambiar el color naranja por azul, solo cambias <code>--accent</code> y toda la app se actualiza.</p>`,
+   todo: ['Abre <code>src/index.css</code>, <b>borra todo</b> lo que trae Vite y pega el CSS de este paso.', 'Actualiza <code>src/App.tsx</code> para usar las clases <code>app</code>, <code>app-header</code>, <code>app-title</code> y <code>app-subtitle</code>.', 'Guarda y mira el navegador.'],
+   files: [['src/index.css', 's2-css', 'N', ['<b>Variables de diseño.</b> Los colores y medidas se definen una sola vez y se reutilizan con <code>var(--accent)</code>. Cambiar el tema de la app es cambiar estas líneas.', '<b>Estructura:</b> la app se centra con un ancho máximo de 720 px, para que se lea bien en pantallas grandes.', '<b>Botones:</b> una clase base <code>.btn</code> y variantes (<code>btn-primary</code>, <code>btn-ghost</code>). <code>:disabled</code> los atenúa mientras algo se guarda.', '<b>Chips del filtro:</b> el chip seleccionado se pinta oscuro usando el atributo <code>aria-pressed</code>, que además ayuda a lectores de pantalla.', '<b>Formulario:</b> el input crece para ocupar el espacio y muestra un anillo naranja al enfocarse.', '<b>Tarjetas:</b> fondo blanco, sombra suave y una pequeña elevación al pasar el mouse. <code>fade-in</code> hace que aparezcan con una animación.', '<b>Estados:</b> <code>spinner</code> (girando), <code>skeleton</code> (brillo que se mueve mientras carga) y <code>error-box</code> (caja roja).', '<b>Detalle:</b> la noticia abierta y sus comentarios, con una línea naranja a la izquierda.', '<b>Toast:</b> un aviso flotante centrado abajo de la pantalla.', '<b>Animaciones:</b> las <code>@keyframes</code> que usan las clases de arriba.']], ['src/App.tsx', 's2-app', 'M', ['<code>className="app"</code> centra el contenido y le da márgenes.', 'Un encabezado con título y subtítulo.']]],
+   more: `<h3>Mapa de clases (para tenerlo a mano)</h3>
+   <div class="tw"><table><tr><th>Clase</th><th>Dónde se usa</th><th>Paso</th></tr>
+   <tr><td><code>.skeleton</code> · <code>.error-box</code> · <code>.status</code></td><td>StateViews (cargando, error, actualizando)</td><td>5</td></tr>
+   <tr><td><code>.post-list</code> · <code>.post-card</code></td><td>PostList y PostCard</td><td>5</td></tr>
+   <tr><td><code>.chips</code> · <code>.chip</code></td><td>AuthorFilter</td><td>7</td></tr>
+   <tr><td><code>.detail</code> · <code>.comment</code></td><td>PostDetail</td><td>8</td></tr>
+   <tr><td><code>.create-form</code> · <code>.input</code> · <code>.btn-primary</code></td><td>CreatePostForm</td><td>9</td></tr>
+   <tr><td><code>.icon-btn</code></td><td>Botones 🗑️ y ⭐</td><td>10 y 12</td></tr>
+   <tr><td><code>.load-more</code></td><td>Botón Cargar más</td><td>11</td></tr>
+   <tr><td><code>.toast</code></td><td>Avisos de error</td><td>12</td></tr></table></div>
+   <div class="box why">Separamos el diseño (CSS) de la lógica (componentes). Así, cuando estés aprendiendo TanStack Query, el código de los componentes será corto y fácil de leer: solo <code>className="..."</code>.</div>`,
+   check: ['El título grande con el subtítulo gris, sobre un fondo gris claro.', 'En la vista previa de esta página verás además una <b>muestra de todos los componentes</b> (chips, tarjetas, skeleton, error, botones) para que veas cómo lucirán.'],
+   tryIt: ['Usa el botón <b>🎨 Estilos: ON/OFF</b> de la vista previa para comparar con y sin CSS.', 'Pasa el mouse sobre las tarjetas de muestra: se elevan y se pintan de naranja.'] },
+
+ { lv: 1, title: 'Hablar con el servidor: Axios', sim: 3, story: 'axios',
+   goal: 'Crear la capa que sabe cómo pedir datos a la API.', chips: ['axios.create', 'interceptors', 'funciones puras', 'signal'],
+   simple: `<p>Ahora creamos el <b>mensajero</b>. En vez de escribir la URL completa en cada petición, configuramos <b>una sola instancia</b> de Axios con la dirección del servidor. Luego escribimos funciones pequeñas (<code>postsApi.list</code>, <code>postsApi.detail</code>…) que piden cosas específicas.</p>
+   <p>Estas funciones son “puras”: no guardan nada, no saben de React. Solo piden y regresan datos. Eso las hace fáciles de probar y de reemplazar.</p>`,
+   todo: ['Crea la carpeta <code>src/api/</code> y dentro el archivo <code>client.ts</code>.', 'Crea la carpeta <code>src/features/posts/</code> con <code>types.ts</code> y <code>api.ts</code>.', 'Copia el código de cada pestaña.'],
+   files: [['src/api/client.ts', 's3-client', 'N', ['Creamos <b>una</b> instancia con la URL base y un tiempo máximo de espera de 10 s. Todas las peticiones de la app la usarán.', 'Un <b>interceptor de respuesta</b> se ejecuta cada vez que llega una respuesta. Aquí solo registramos errores en la consola.', 'Muy importante: volvemos a lanzar el error. Si no lo hiciéramos, TanStack Query pensaría que todo salió bien.']],
+           ['src/features/posts/types.ts', 's3-types', 'N', ['Describimos con TypeScript la forma de los datos que regresa la API. Así el editor te autocompleta <code>post.title</code> y te avisa de errores.']],
+           ['src/features/posts/api.ts', 's3-api', 'N', ['Un objeto que agrupa todas las peticiones relacionadas con posts.', '<code>list</code> recibe el autor (opcional) y la página.', 'El <code>signal</code> permite cancelar la petición. TanStack Query nos lo dará en el paso 5.', '<code>.then(res =&gt; res.data)</code> regresa solo el contenido, sin la información HTTP.']]],
+   more: `<div class="box an">Axios es el repartidor: tiene la dirección del proveedor (baseURL), un límite de tiempo (timeout) y avisa si el pedido falló (interceptor). Pero no tiene memoria: si le pides lo mismo dos veces, hace dos viajes.</div>`,
+   check: ['Nada nuevo en pantalla todavía: estamos preparando la infraestructura.'],
+   tryIt: ['La vista previa tiene un botón de prueba (<b>solo existe en esta simulación</b>). Tócalo varias veces: cada clic es una petición nueva en el registro. Sin caché, sin memoria.'] },
+
+ { lv: 1, title: 'Instalar el QueryClient', sim: 4, story: 'qc',
+   goal: 'Crear la caché de TanStack Query y conectarla a toda la app.', chips: ['QueryClient', 'QueryClientProvider', 'defaultOptions', 'Devtools'],
+   simple: `<p>El <b>QueryClient</b> es el refrigerador donde vivirán todos los datos del servidor. Lo creamos en su propio archivo, <b>fuera de los componentes</b>, para que exista una sola caché durante toda la sesión.</p>
+   <p>Después envolvemos la app con <b>QueryClientProvider</b>. Es el enchufe: sin él, ningún componente podría usar <code>useQuery</code>.</p>`,
+   todo: ['Crea <code>src/lib/queryClient.ts</code>.', 'Modifica <code>src/main.tsx</code>: agrega las líneas verdes.', 'Guarda y busca el botón flotante de las Devtools abajo a la derecha de tu navegador.'],
+   files: [['src/lib/queryClient.ts', 's4-qc', 'N', ['Creamos el QueryClient y lo exportamos para usarlo en <code>main.tsx</code> (y en el paso 12, en otros lugares).', '<code>staleTime: 30_000</code>: cada dato se considera fresco 30 segundos. Durante ese tiempo no se vuelve a pedir.', '<code>retry: 1</code>: si una petición falla, se reintenta una vez (por defecto serían 3).']],
+           ['src/main.tsx', 's4-main', 'M', ['Importamos el QueryClient que acabamos de crear.', 'El Provider envuelve a <code>&lt;App /&gt;</code>: todo lo que esté adentro puede usar TanStack Query.', 'Las Devtools muestran la caché. Solo aparecen en desarrollo.']]],
+   more: `<div class="box wr">Nunca hagas <code>const queryClient = new QueryClient()</code> dentro de un componente: cada render crearía un refrigerador nuevo y vacío.</div>`,
+   check: ['Un pequeño botón flotante con el logo de TanStack Query: son las Devtools.', 'Si lo abres, la caché está vacía (aún ningún componente pide datos).'],
+   tryIt: ['El panel <b>“Caché de TanStack Query”</b> de esta página se activó. Por ahora dice “Caché vacía”.'] },
+
+ { lv: 1, title: 'Tu primer useQuery', sim: 5, story: 'primer',
+   goal: 'Mostrar la lista de noticias con sus estados de carga, error y actualización.', chips: ['useQuery', 'queryKey', 'queryFn', 'isPending', 'isFetching'],
+   simple: `<p>¡Llegó el momento! <code>PostList</code> le pide a TanStack Query las noticias con <code>useQuery</code>. Le damos dos cosas: una <b>etiqueta</b> (<code>[\'posts\']</code>) y una <b>función</b> que sabe traerlas (<code>postsApi.list</code>).</p>
+   <p>Para que <code>PostList</code> sea corto y fácil de leer, creamos dos ayudantes: <code>StateViews</code> (skeleton, error e indicador de “actualizando”) y <code>PostCard</code> (una tarjeta de noticia). Así cada archivo hace una sola cosa.</p>`,
+   todo: ['Crea <code>src/components/StateViews.tsx</code>.', 'Crea <code>src/features/posts/components/PostCard.tsx</code> y <code>PostList.tsx</code>.', 'Agrega <code>&lt;PostList /&gt;</code> en <code>App.tsx</code>.', 'Guarda: verás el skeleton y luego las noticias.'],
+   files: [['src/features/posts/components/PostList.tsx', 's5-list', 'N', ['<code>useQuery</code> regresa los datos y varios indicadores. Tomamos solo los que necesitamos.', 'La etiqueta con la que se guardará en caché.', 'La función que trae los datos. TanStack Query le pasa un <code>signal</code> para poder cancelar, y nosotros se lo pasamos a Axios.', 'Si aún no hay datos, mostramos el skeleton.', 'Si falló (después del reintento), mostramos el error con un botón para reintentar.', 'Si se está recargando en segundo plano, mostramos “Actualizando…” sin ocultar la lista.', 'Aquí siempre hay datos: los recorremos y pintamos una tarjeta por noticia.']],
+           ['src/components/StateViews.tsx', 's5-views', 'N', ['El skeleton: 4 rectángulos grises con brillo animado (clase <code>.skeleton</code> del paso 2).', 'La caja de error con un botón opcional de “Reintentar”.', 'El indicador pequeño de recarga, con el spinner naranja.']],
+           ['src/features/posts/components/PostCard.tsx', 's5-card', 'N', ['Un componente que solo sabe dibujar una noticia. En los pasos 8, 10 y 12 le agregaremos clic, borrar y favorito.']],
+           ['src/App.tsx', 's5-app', 'M', []]],
+   more: `<div class="box why"><b>¿Por qué no un useEffect?</b> Con <code>useEffect</code> necesitarías tres <code>useState</code> (data, loading, error), manejar cancelaciones y no tendrías caché. <code>useQuery</code> te da todo eso en 4 líneas.</div>`,
+   check: ['Primero 4 rectángulos grises animados (skeleton) y después 10 tarjetas de noticias.', 'En las Devtools: una query <code>["posts"]</code> en verde (fresh).'],
+   tryIt: ['Pulsa <b>⏩ +30 s</b> para envejecer el dato (pasa a <b>stale</b>) y luego <b>👁️ Volver a la app</b>: aparece “Actualizando…” sin skeleton.', 'Pulsa <b>👁️ Volver a la app</b> otra vez enseguida: ahora el dato está fresco y <b>no</b> se pide nada.'] },
+
+ { lv: 2, title: 'Ordenar las keys', sim: 6, story: 'keys',
+   goal: 'Centralizar keys y queries en un archivo antes de que la app crezca.', chips: ['postKeys', 'queryOptions', 'hooks', 'refactor'],
+   simple: `<p>Este paso <b>no cambia lo que ves</b>: es un refactor (ordenar el código sin cambiar su comportamiento). Movemos la key y la queryFn de <code>PostList</code> a un archivo <code>queries.ts</code>.</p>
+   <p>Ahí creamos <code>postKeys</code>, una “fábrica” de etiquetas. Así nadie escribe arrays a mano y nadie se equivoca con un typo. También creamos <code>postListOptions</code> con <code>queryOptions</code> (key + función juntas) y un hook <code>usePosts()</code> que es lo único que usará la pantalla.</p>`,
+   todo: ['Crea <code>src/features/posts/queries.ts</code>.', 'Cambia <code>PostList.tsx</code> para usar <code>usePosts()</code> en lugar de <code>useQuery</code>.'],
+   files: [['src/features/posts/queries.ts', 's6-queries', 'N', ['La <b>key factory</b>: funciones que fabrican las keys de forma jerárquica (posts → list → filtro). <code>as const</code> le dice a TypeScript que son valores fijos.', '<code>queryOptions</code> agrupa la key y la función en un objeto reutilizable. Lo usaremos en el hook, para precargar y para leer la caché.', 'El hook que usarán las pantallas. Ellas ya no necesitan saber de keys ni de Axios.']],
+           ['src/features/posts/components/PostList.tsx', 's6-list', 'M', ['Ya no importamos <code>useQuery</code> ni <code>postsApi</code>: solo el hook.', 'Mismo resultado, pero el detalle de cómo se piden los datos vive en otro archivo.']]],
+   check: ['La app se ve exactamente igual.', 'En las Devtools la key ahora es <code>["posts","list",{}]</code>.'],
+   tryIt: ['Mira el panel de caché: compara la nueva key con la del paso anterior.'] },
+
+ { lv: 2, title: 'Filtrar por autor con Zustand', sim: 7, story: 'zustand',
+   goal: 'Agregar estado de la UI que decide qué datos pide TanStack Query.', chips: ['create', 'selectores', 'key dinámica', 'staleTime: Infinity'],
+   simple: `<p>Queremos un filtro por autor. La pregunta clave: <b>¿quién es el dueño del autor seleccionado?</b> El servidor no lo sabe; es una decisión del usuario en la pantalla. Por eso va en <b>Zustand</b>.</p>
+   <p>Lo bonito: <code>PostList</code> lee el autor de Zustand y se lo pasa a <code>usePosts(userId)</code>. Como el autor forma parte de la key, cuando cambia, TanStack Query pide la nueva lista <b>automáticamente</b>. Y si regresas a un autor que ya viste, aparece al instante desde la caché.</p>`,
+   todo: ['Crea <code>src/store/useUiStore.ts</code>.', 'Agrega <code>usersOptions</code> y <code>useUsers</code> en <code>queries.ts</code>.', 'Crea <code>AuthorFilter.tsx</code>.', 'Actualiza <code>PostList.tsx</code> y <code>App.tsx</code>.'],
+   files: [['src/store/useUiStore.ts', 's7-store', 'N', ['El tipo del store: un dato (el id del autor elegido) y una función para cambiarlo.', '<code>create</code> crea el store. Es un hook que cualquier componente puede usar, sin Provider.', '<code>set</code> actualiza el estado y redibuja solo los componentes que leen ese dato.']],
+           ['src/features/posts/queries.ts', 's7-queries', 'M', ['Una query para la lista de autores.', '<code>Infinity</code>: los autores casi nunca cambian, así que nunca se consideran viejos. Se piden una sola vez.']],
+           ['src/features/posts/components/AuthorFilter.tsx', 's7-filter', 'N', ['Los autores vienen del servidor → TanStack Query. <code>= []</code> evita errores mientras cargan.', 'El autor elegido viene de Zustand. Usamos un <b>selector</b> (<code>s =&gt; s.selectedUserId</code>) para leer solo lo que necesitamos.', '<code>aria-pressed</code> marca el chip activo; el CSS del paso 2 lo pinta oscuro.']],
+           ['src/features/posts/components/PostList.tsx', 's7-list', 'M', ['Leemos de Zustand <b>qué</b> autor quiere ver el usuario.', 'Lo pasamos al hook. La key cambia → nueva query → nueva petición.']],
+           ['src/App.tsx', 's7-app', 'M', []]],
+   more: `<div class="box wr">El error clásico: guardar la lista de noticias en Zustand con <code>setPosts(data)</code>. Tendrías dos copias que se desincronizan. En Zustand solo va el <b>id</b> del autor.</div>`,
+   check: ['Chips “Todos, Ana, Beto, Carla” arriba de la lista.', 'Al tocar un autor, skeleton breve la primera vez; las siguientes, al instante.'],
+   tryIt: ['Toca <b>Ana → Beto → Todos → Ana</b>. En el registro: las primeras visitas van a la red (azul); las repetidas dicen <b style="color:var(--ora)">cache hit</b>.', 'Mira el panel de caché: las listas que no estás viendo quedan <b>inactive</b> (grises), pero siguen guardadas.'] },
+
+ { lv: 2, title: 'Detalle de una noticia', sim: 8, story: 'detalle',
+   goal: 'Abrir una noticia con sus comentarios, cargándola antes del clic.', chips: ['prefetchQuery', 'enabled', 'query dependiente', 'isLoading'],
+   simple: `<p>Al tocar una tarjeta abrimos el detalle. <b>¿Qué noticia está abierta?</b> es una decisión de la UI → Zustand (<code>openPostId</code>). <b>¿Qué dice esa noticia?</b> viene del servidor → TanStack Query.</p>
+   <p>Dos trucos: (1) <b>prefetch</b>: al pasar el mouse sobre la tarjeta, ya pedimos el detalle, así al hacer clic aparece al instante. (2) <b>query dependiente</b>: los comentarios esperan a que la noticia haya cargado (<code>enabled</code>).</p>`,
+   todo: ['Agrega <code>openPostId</code> y <code>openPost</code> al store.', 'Agrega <code>postDetailOptions</code> y <code>commentsOptions</code> en <code>queries.ts</code>.', 'Crea <code>PostDetail.tsx</code>.', 'Actualiza <code>PostCard.tsx</code> (prefetch y clic) y <code>App.tsx</code>.'],
+   files: [['src/features/posts/components/PostDetail.tsx', 's8-detail', 'N', ['La noticia. Si se precargó, ya está en caché y aparece sin skeleton.', 'Los comentarios esperan con <code>enabled</code> hasta que la noticia cargó bien.', 'Volver: borramos el id abierto en Zustand y <code>App</code> muestra la lista otra vez.', 'Solo dibujamos el contenido cuando hay datos (<code>isSuccess</code>).', 'Usamos <code>isLoading</code> y no <code>isPending</code>: una query deshabilitada está pending pero no carga nada.']],
+           ['src/features/posts/components/PostCard.tsx', 's8-card', 'M', ['<code>useQueryClient</code> nos da acceso al QueryClient para precargar.', 'Al pasar el mouse, precargamos el detalle. Si ya está fresco en caché, no se vuelve a pedir.', 'Al hacer clic guardamos en Zustand qué noticia abrir.']],
+           ['src/store/useUiStore.ts', 's8-store', 'M', ['Nuevo dato: el id de la noticia abierta (o <code>undefined</code> si estamos en la lista).', 'Su función para cambiarlo.']],
+           ['src/features/posts/queries.ts', 's8-queries', 'M', ['Opciones para el detalle de una noticia: key <code>[\'posts\',\'detail\',id]</code>.', 'Opciones para sus comentarios: key <code>[\'posts\',\'detail\',id,\'comments\']</code>.']],
+           ['src/App.tsx', 's8-app', 'M', ['Leemos de Zustand si hay una noticia abierta.', 'Si la hay, mostramos el detalle; si no, el filtro y la lista.']]],
+   more: `<div class="box info" style="border-left:5px solid var(--blu)">📱 En React Native usarías React Navigation: <code>navigation.navigate('Detail', { id })</code> en lugar de <code>openPostId</code> en Zustand.</div>`,
+   check: ['Al tocar una tarjeta: la noticia completa, y luego sus comentarios.', 'Si pasaste el mouse antes, la noticia aparece sin skeleton.'],
+   tryIt: ['Pasa el mouse sobre 2 o 3 tarjetas sin hacer clic: verás <b>prefetch</b> en el registro.', 'Haz clic en una de ellas: <b>cache hit</b>, y solo se piden los comentarios.', 'Vuelve y abre la misma: todo instantáneo.'] },
+
+ { lv: 3, title: 'Publicar una noticia', sim: 9, story: 'crear',
+   goal: 'Enviar datos al servidor con useMutation y reflejarlos en la lista.', chips: ['useMutation', 'mutate', 'isPending', 'setQueryData'],
+   simple: `<p>Para <b>leer</b> usamos <code>useQuery</code>; para <b>escribir</b> usamos <code>useMutation</code>. La diferencia: una mutation no se ejecuta sola, espera a que llames <code>mutate()</code> (por ejemplo, al presionar “Publicar”).</p>
+   <p>Cuando el servidor confirma, hay que actualizar la lista. Lo normal es <code>invalidateQueries</code> (volver a pedirla). Pero JSONPlaceholder <b>no guarda</b> lo que publicas, así que la escribimos directamente en la caché con <code>setQueryData</code>. Lo hacemos en un archivo aparte, <code>cache.ts</code>, que será clave en el paso 11.</p>`,
+   todo: ['Crea <code>cache.ts</code> y <code>mutations.ts</code> en <code>features/posts/</code>.', 'Crea <code>CreatePostForm.tsx</code>.', 'Agrégalo en <code>App.tsx</code> entre el filtro y la lista.'],
+   files: [['src/features/posts/mutations.ts', 's9-mut', 'N', ['<code>useMutation</code> prepara la operación, pero no hace nada hasta que llamas a <code>mutate</code>.', 'La función que escribe en el servidor: el POST de Axios.', 'Se ejecuta cuando el servidor responde bien.', 'Agregamos la noticia a la caché. Usamos <code>Date.now()</code> como id porque JSONPlaceholder siempre responde 101.']],
+           ['src/features/posts/cache.ts', 's9-cache', 'N', ['Una función que sabe insertar una noticia al inicio de las listas cacheadas.', 'La agregamos a la lista “Todos” y a la de su autor.', '<code>setQueryData</code> escribe en la caché. Si esa lista aún no existe (<code>old</code> es undefined), no hacemos nada.']],
+           ['src/features/posts/components/CreatePostForm.tsx', 's9-form', 'N', ['El texto del input es estado <b>local</b>: solo lo usa este formulario, así que basta con <code>useState</code> (no hace falta Zustand).', 'Disparamos la mutation con los datos de la noticia.', 'Este <code>onSuccess</code> solo corre en este componente: limpia el input.', 'Mientras se guarda, el botón se desactiva y cambia de texto: evita dobles clics.']],
+           ['src/App.tsx', 's9-app', 'M', []]],
+   more: `<div class="box why"><b>¿Por qué un archivo cache.ts?</b> Porque es el único lugar que conoce la “forma” de la lista en caché (un array de posts). En el paso 11 esa forma cambiará, y solo tendremos que tocar este archivo.</div>`,
+   check: ['Un input con el botón naranja <b>Publicar</b> arriba de la lista.', 'Al publicar, el botón dice “Publicando…” y luego la noticia aparece primera.'],
+   tryIt: ['Escribe un título y publica. En el registro: <b>POST</b> (azul) y luego <b>setQueryData</b> (naranja), sin volver a pedir la lista.', 'Curiosidad: si fuerzas una recarga (⏩ +30 s y 👁️ Volver a la app), tu noticia desaparece. JSONPlaceholder no la guardó de verdad.'] },
+
+ { lv: 3, title: 'Borrar al instante', sim: 10, story: 'borrar',
+   goal: 'Quitar una noticia antes de que el servidor responda, y deshacer si falla.', chips: ['onMutate', 'cancelQueries', 'getQueriesData', 'rollback'],
+   simple: `<p>Esperar al servidor para borrar se siente lento. Con una <b>actualización optimista</b> la noticia desaparece al instante, y si el servidor falla, la regresamos.</p>
+   <p>La receta tiene 4 pasos: <b>cancelar</b> recargas en curso, tomar una <b>foto</b> de las listas, <b>quitar</b> la noticia de la caché y, si hay error, <b>restaurar</b> la foto.</p>`,
+   todo: ['Agrega <code>removePost</code> en <code>cache.ts</code>.', 'Agrega <code>useDeletePost</code> en <code>mutations.ts</code>.', 'Agrega el botón 🗑️ en <code>PostCard.tsx</code>.'],
+   files: [['src/features/posts/mutations.ts', 's10-mut', 'M', ['<code>onMutate</code> se ejecuta <b>antes</b> de enviar el DELETE.', 'Cancelamos recargas de listas: si llegaran después, pisarían nuestro cambio.', 'La foto de <b>todas</b> las listas (la noticia puede estar en varias).', 'Quitamos la noticia: la pantalla se actualiza ya.', 'Lo que regresamos llega a <code>onError</code> como <code>context</code>.', 'Si falló, restauramos cada lista tal como estaba.']],
+           ['src/features/posts/cache.ts', 's10-cache', 'M', ['Nueva función para quitar una noticia.', '<code>setQueriesData</code> (en plural) actualiza todas las queries cuya key empieza con <code>[\'posts\',\'list\']</code>.']],
+           ['src/features/posts/components/PostCard.tsx', 's10-card', 'M', ['Cada tarjeta tiene su propia mutation de borrado.', '<code>stopPropagation</code> evita que el clic en 🗑️ también abra el detalle (el clic “subiría” hasta el <code>&lt;li&gt;</code>).']]],
+   more: `<div class="box wr">JSONPlaceholder nunca falla un DELETE. Para probar el rollback en tu proyecto, cambia temporalmente la URL en <code>postsApi.remove</code> a <code>/postsX/\${id}</code> (dará error 404).</div>`,
+   check: ['Un 🗑️ en cada tarjeta. Al tocarlo, la noticia desaparece de inmediato.'],
+   tryIt: ['Borra una noticia: desaparece al instante y luego el registro confirma el ✓.', 'Activa <b>“fallar al borrar”</b> y borra otra: desaparece… y regresa con el rollback.'] },
+
+ { lv: 3, title: 'Cargar más (scroll infinito)', sim: 11, story: 'infinito',
+   goal: 'Cargar la lista por páginas y entender por qué cache.ts nos salvó.', chips: ['useInfiniteQuery', 'infiniteQueryOptions', 'getNextPageParam', 'InfiniteData'],
+   simple: `<p>Hasta ahora solo mostramos las primeras 10 noticias. Con <code>useInfiniteQuery</code> la lista se guarda como un <b>álbum de páginas</b>: cada vez que tocas “Cargar más” se agrega una página nueva al final.</p>
+   <p>Esto cambia la <b>forma</b> de los datos en caché: antes era un array (<code>Post[]</code>), ahora es <code>{ pages: Post[][] }</code>. Como solo <code>cache.ts</code> conocía esa forma, solo cambiamos ese archivo. <b><code>mutations.ts</code> no se toca.</b> 🎯</p>`,
+   todo: ['En <code>queries.ts</code>: cambia <code>postListOptions</code> a <code>infiniteQueryOptions</code> y <code>usePosts</code> a <code>useInfiniteQuery</code>.', 'En <code>cache.ts</code>: adapta las dos funciones a la forma de páginas.', 'En <code>PostList.tsx</code>: aplana las páginas y agrega el botón “Cargar más”.'],
+   files: [['src/features/posts/queries.ts', 's11-queries', 'M', ['<code>infiniteQueryOptions</code> es como <code>queryOptions</code> pero para listas por páginas.', 'La función recibe <code>pageParam</code>: qué página pedir.', 'La primera página (obligatorio en v5).', 'Calcula la siguiente página: si la última vino incompleta (menos de 10), ya no hay más (<code>undefined</code>).', 'El hook ahora usa <code>useInfiniteQuery</code>.']],
+           ['src/features/posts/cache.ts', 's11-cache', 'M', ['Un tipo para la nueva forma: <code>{ pages, pageParams }</code>.', 'Insertar ahora significa: agregar la noticia al inicio de la <b>primera página</b>.', 'Quitar ahora significa: filtrar la noticia en <b>cada página</b>.']],
+           ['src/features/posts/components/PostList.tsx', 's11-list', 'M', ['Nuevos valores: <code>fetchNextPage</code>, <code>hasNextPage</code> e <code>isFetchingNextPage</code>.', '<code>flat()</code> convierte <code>[[1..10],[11..20]]</code> en una sola lista.', 'No mostramos “Actualizando…” cuando lo que se carga es una página nueva.', 'El botón solo aparece si hay más páginas.']]],
+   more: `<div class="box info" style="border-left:5px solid var(--blu)">📱 En React Native: <code>&lt;FlatList onEndReached={() =&gt; hasNextPage &amp;&amp; !isFetchingNextPage &amp;&amp; fetchNextPage()} /&gt;</code> para cargar al llegar al final.</div>`,
+   check: ['Un botón <b>Cargar más</b> al final de la lista.', 'Con un autor, después de su última página el botón desaparece.'],
+   tryIt: ['Toca “Cargar más” dos veces: en el panel de caché la key es la misma, pero crece el número de páginas.', 'Borra una noticia de la página 2: el borrado optimista sigue funcionando gracias a <code>cache.ts</code>.'] },
+
+ { lv: 4, title: 'Pulido profesional', sim: 12, story: 'experto',
+   goal: 'Avisos de error globales, reintentos inteligentes y favoritos guardados.', chips: ['QueryCache', 'MutationCache', 'retry(fn)', 'getState()', 'persist'],
+   simple: `<p>Tres mejoras de una app profesional. <b>1) Errores en un solo lugar:</b> en vez de poner <code>onError</code> en cada mutation, el QueryClient tiene “oídos” globales que muestran un aviso (toast). <b>2) Reintentos inteligentes:</b> un 404 no se arregla reintentando; un error del servidor, quizá sí. <b>3) Favoritos:</b> una decisión local del usuario que se guarda en el navegador con Zustand <code>persist</code>.</p>
+   <p>Fíjate en algo interesante: el aviso lo guarda <b>Zustand</b> (es estado de la UI), pero lo dispara <b>TanStack Query</b> desde fuera de React con <code>useUiStore.getState()</code>. Las tres piezas trabajando juntas.</p>`,
+   todo: ['Actualiza <code>queryClient.ts</code>.', 'Agrega <code>toast</code>, <code>showToast</code> y <code>hideToast</code> a <code>useUiStore.ts</code>.', 'Crea <code>src/store/useFavorites.ts</code> y <code>src/components/Toast.tsx</code>.', 'Agrega la estrella en <code>PostCard.tsx</code> y <code>&lt;Toast /&gt;</code> en <code>App.tsx</code>.'],
+   files: [['src/lib/queryClient.ts', 's12-qc', 'M', ['<code>getState()</code> permite usar Zustand <b>fuera de React</b>. Lo necesitamos porque este archivo no es un componente.', 'Errores globales de queries. Solo avisamos si el usuario <b>ya veía datos</b> (falló una recarga); si no, el componente ya muestra su ErrorBox.', 'Errores globales de mutations. Se ejecuta <b>además</b> del <code>onError</code> de cada mutation (el rollback sigue funcionando).', 'Si el error es 4xx (no existe, sin permiso) no reintentamos; si es 5xx o de red, hasta 2 veces.']],
+           ['src/store/useUiStore.ts', 's12-store', 'M', ['El mensaje del aviso es estado de la UI: va en el mismo store.']],
+           ['src/store/useFavorites.ts', 's12-favs', 'N', ['<code>persist</code> guarda el store en <code>localStorage</code>: los favoritos sobreviven al recargar. En React Native usarías AsyncStorage o MMKV.', 'Si ya es favorito lo quitamos; si no, lo agregamos.', 'El nombre de la llave en <code>localStorage</code>.']],
+           ['src/components/Toast.tsx', 's12-toast', 'N', ['Cuando aparece un mensaje, programamos que se oculte a los 3 segundos (y limpiamos el temporizador si cambia).', 'Usa la clase <code>.toast</code> del paso 2: flotante, centrado y con animación.']],
+           ['src/features/posts/components/PostCard.tsx', 's12-card', 'M', ['Un selector que regresa <code>true/false</code>: la tarjeta solo se redibuja si cambia <b>su</b> estrella.', 'Igual que con 🗑️, evitamos que el clic abra el detalle.']],
+           ['src/App.tsx', 's12-app', 'M', ['El toast vive fuera del <code>if</code>: se ve tanto en la lista como en el detalle.']]],
+   more: `<div class="box why"><b>¿Favoritos en Zustand o en TanStack Query?</b> Aquí son una decisión local del dispositivo → Zustand. Si tu backend los guardara (<code>GET /me/favorites</code>), serían datos del servidor → <code>useQuery</code> + <code>useMutation</code>. La pregunta siempre es: <i>¿quién es el dueño del dato?</i></div>`,
+   check: ['Estrellas ☆/⭐ que se conservan al recargar la página.', 'Un aviso oscuro abajo cuando una mutation falla.'],
+   tryIt: ['Marca favoritos: el evento es de <b style="color:var(--cya)">Zustand</b>, sin red.', 'Activa “fallar al borrar” y borra: rollback + aviso (toast).', 'Pulsa <b>🗑️ Vaciar caché</b>: las noticias se vuelven a pedir, pero los favoritos se conservan (no viven en TanStack Query).'] },
+
+ { lv: 5, title: 'Resumen y retos', sim: 12, story: null, files: [],
+   goal: 'El mapa final: dónde vive cada cosa, y retos para seguir practicando.', chips: ['arquitectura', 'retos'],
+   simple: `<p>¡Terminaste! 🎉 Construiste una app con la misma arquitectura que usan los equipos profesionales. Repasemos dónde quedó cada responsabilidad.</p>`,
+   more: `<div class="tw"><table>
+     <tr><th>Responsabilidad</th><th>Herramienta</th><th>Archivo</th></tr>
+     <tr><td>Diseño (colores, tarjetas, animaciones)</td><td style="color:var(--pnk)">CSS</td><td><code>index.css</code></td></tr>
+     <tr><td>URL base, timeout, errores HTTP</td><td style="color:var(--blu)">Axios</td><td><code>api/client.ts</code></td></tr>
+     <tr><td>Cómo se llama cada endpoint</td><td style="color:var(--blu)">Funciones puras</td><td><code>features/posts/api.ts</code></td></tr>
+     <tr><td>Noticias, detalle, comentarios, autores</td><td style="color:var(--ora)">TanStack Query</td><td><code>queries.ts</code></td></tr>
+     <tr><td>Publicar y borrar</td><td style="color:var(--ora)">useMutation</td><td><code>mutations.ts</code></td></tr>
+     <tr><td>Forma de la caché</td><td style="color:var(--ora)">Ayudantes</td><td><code>cache.ts</code></td></tr>
+     <tr><td>Errores globales y reintentos</td><td style="color:var(--ora)">QueryClient</td><td><code>lib/queryClient.ts</code></td></tr>
+     <tr><td>Autor elegido, noticia abierta, aviso</td><td style="color:var(--cya)">Zustand</td><td><code>store/useUiStore.ts</code></td></tr>
+     <tr><td>Favoritos</td><td style="color:var(--cya)">Zustand + persist</td><td><code>store/useFavorites.ts</code></td></tr>
+     <tr><td>Texto del input</td><td style="color:var(--pur)">useState</td><td><code>CreatePostForm.tsx</code></td></tr>
+   </table></div>
+   <h3>Retos para practicar</h3>
+   <div class="final">
+     <div class="box" style="border-top:4px solid var(--l1)"><b style="color:var(--l1)">🟢 Básico</b><br>Muestra “N noticias cargadas” arriba de la lista. Pista: <code>select</code> o <code>data.pages.flat().length</code>.</div>
+     <div class="box" style="border-top:4px solid var(--l2)"><b style="color:var(--l2)">🔵 Intermedio</b><br>Agrega un buscador por título. Pon el texto en la key y pasa el <code>signal</code> a Axios.</div>
+     <div class="box" style="border-top:4px solid var(--l3)"><b style="color:var(--l3)">🟠 Avanzado</b><br>Edita el título de una noticia con actualización optimista, en el detalle <b>y</b> en las listas.</div>
+     <div class="box" style="border-top:4px solid var(--l4)"><b style="color:var(--l4)">🔴 Experto</b><br>Guarda la caché en el navegador (<code>PersistQueryClientProvider</code>) y escribe una prueba del rollback de <code>useDeletePost</code>.</div>
+   </div>
+   <p style="margin-top:20px">¿Quieres repasar algún concepto? <a href="tanstack-query-academy.html">Vuelve a la academia</a>.</p>` }
+];
+
+/* ======================================================= */
+/* render de lección                                       */
+/* ======================================================= */
+let cur = Math.min(store.get('mn2-step', 0), STEPS.length - 1);
+const seen = new Set(store.get('mn2-seen', [0]));
+function renderStepper() {
+  $('#stepper').innerHTML = STEPS.map((s, i) => `<button class="sd ${i === cur ? 'on' : ''} ${seen.has(i) ? 'seen' : ''}" style="--c:${LV[s.lv][1]}" data-i="${i}"><i>${i}</i>${esc(s.title)}</button>`).join('');
+  $$('#stepper .sd').forEach(b => b.onclick = () => go(+b.dataset.i));
+  $('#stepper .sd.on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  $('#pbar').style.width = (cur / (STEPS.length - 1) * 100) + '%';
+}
+function renderLesson() {
+  const s = STEPS[cur], [ln, lc] = LV[s.lv];
+  let h = `<div class="lesson"><span class="lvl" style="--c:${lc}">Paso ${cur} · ${ln}</span><h2>${esc(s.title)}</h2><p class="goal">🎯 ${s.goal}</p><div class="chips">${s.chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>`;
+  h += `<div class="simple">${s.simple}</div>`;
+  if (s.story) h += `<h3>🎬 Mira qué pasa por dentro</h3><div id="storyBox"></div>`;
+  if (s.todo) h += `<h3>🛠️ Lo que vas a hacer</h3><ol class="todo-list">${s.todo.map(t => `<li>${t}</li>`).join('')}</ol>`;
+  if (s.files.length) h += `<h3>📂 El código de este paso</h3><div class="ftabs">${s.files.map((f, i) => `<div class="ft ${i ? '' : 'on'}" data-i="${i}">${f[2] === 'N' ? '<i class="tagN">NUEVO</i>' : '<i class="tagM">MOD</i>'}${esc(f[0])}</div>`).join('')}</div><div id="codeBox"></div><p class="legend">Líneas <b style="color:var(--grn)">verdes</b> = las que agregas en este paso. “Copiar” copia el archivo completo, sin los “+”.</p>`;
+  if (s.more) h += s.more;
+  if (s.check) h += `<div class="box chk"><ul>${s.check.map(c => `<li>${c}</li>`).join('')}</ul></div>`;
+  if (s.tryIt) h += `<div class="box try"><ul>${s.tryIt.map(c => `<li>${c}</li>`).join('')}</ul></div>`;
+  h += `<div class="nav"><button class="btn" id="prev" ${cur ? '' : 'disabled'}>← Anterior</button><button class="btn p" id="next" ${cur < STEPS.length - 1 ? '' : 'disabled'}>Siguiente paso →</button></div></div>`;
+  $('#lesson').innerHTML = h;
+  $('#prev').onclick = () => go(cur - 1); $('#next').onclick = () => go(cur + 1);
+  if (s.story) mountStory($('#storyBox'), STORIES[s.story]);
+  $$('.ft').forEach(t => t.onclick = () => showFile(+t.dataset.i));
+  if (s.files.length) showFile(0);
+}
+function showFile(i) {
+  const f = STEPS[cur].files[i]; if (!f) return;
+  $$('.ft').forEach(t => t.classList.toggle('on', +t.dataset.i === i));
+  buildCode($('#codeBox'), CODE[f[1]], f[0], f[3]);
+  $$('#tree .f').forEach(r => r.style.background = r.dataset.p === f[0] ? 'var(--card2)' : '');
+}
+function renderTree() {
+  const s = STEPS[cur], lim = cur === 0 || cur === STEPS.length - 1 ? 12 : cur;
+  const changed = {}; s.files.forEach(f => changed[f[0]] = f[2]);
+  const list = FILES.filter(f => f[1] <= lim).map(f => f[0]).sort((a, b) => {
+    const A = a.split('/'), Bp = b.split('/');
+    for (let i = 0; i < Math.min(A.length, Bp.length); i++) if (A[i] !== Bp[i]) { const af = i === A.length - 1, bf = i === Bp.length - 1; if (af !== bf) return af ? 1 : -1; return A[i] < Bp[i] ? -1 : 1; }
+    return A.length - Bp.length;
+  });
+  let out = '<div>📦 mini-news/</div>'; const opened = new Set();
+  list.forEach(p => {
+    const parts = p.split('/');
+    for (let d = 0; d < parts.length - 1; d++) { const k = parts.slice(0, d + 1).join('/'); if (!opened.has(k)) { opened.add(k); out += `<div>${'  '.repeat(d + 1)}📁 ${parts[d]}/</div>`; } }
+    const st = changed[p], idx = s.files.findIndex(f => f[0] === p);
+    out += `<div class="f ${st === 'N' ? 'new' : st === 'M' ? 'mod' : ''} ${idx >= 0 ? 'cl' : ''}" data-p="${p}" data-i="${idx}">${'  '.repeat(parts.length)}<i class="dotc" style="background:${fileColor(p)}"></i>${parts.at(-1)} ${st === 'N' ? '<i class="tagN">NUEVO</i>' : st === 'M' ? '<i class="tagM">MOD</i>' : ''}</div>`;
+  });
+  $('#tree').innerHTML = out;
+  $$('#tree .f.cl').forEach(r => r.onclick = () => showFile(+r.dataset.i));
+}
+function go(i) {
+  if (i < 0 || i >= STEPS.length) return;
+  cur = i; seen.add(i); store.set('mn2-step', cur); store.set('mn2-seen', [...seen]);
+  renderStepper(); renderLesson(); renderTree(); simReset(true);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) || document.activeElement.id === 'preview') return;
+  if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1);
+});
+
+/* ======================================================= */
+/* VISTA PREVIA: Shadow DOM con el CSS REAL del paso 2     */
+/* ======================================================= */
+const CODE = {};
+$$('script[type="text/x-code"]').forEach(s => CODE[s.id] = s.textContent);
+const host = $('#preview');
+const root = host.attachShadow({ mode: 'open' });
+const PROJECT_CSS = plainCode(CODE['s2-css']).replace(/:root\s*\{/, ':host {').replace(/\bbody\s*\{/, '.page {');
+const PREVIEW_BASE = `:host{display:block;position:relative;height:470px;background:#fff;color:#111;font-family:Times New Roman,serif} .page,:host>main{height:470px;overflow-y:auto;padding:0 8px}`;
+const PREVIEW_FIX = `.page{min-height:0;padding:0} .app{padding:22px 16px 70px} .toast{position:absolute;bottom:14px}`;
+let cssOn = true;
+$('#cssToggle').onclick = () => { cssOn = !cssOn; $('#cssToggle').textContent = cssOn ? '🎨 Estilos: ON' : '🎨 Estilos: OFF'; render(); };
+
+/* ======================================================= */
+/* SIMULADOR: mini motor de TanStack Query                 */
+/* ======================================================= */
+const AUTH = [{ id: 1, name: 'Ana' }, { id: 2, name: 'Beto' }, { id: 3, name: 'Carla' }];
+const HEAD = ['Banxico mantiene la tasa de interés', 'Nueva ruta de tren ligero en Toluca', 'React Native presenta nueva arquitectura', 'México avanza en energía solar', 'Sube el turismo en Oaxaca', 'Lanzan app para reportar baches', 'Frente frío llega al norte del país', 'Startup mexicana levanta capital', 'Récord de asistencia en el estadio', 'Abre nuevo museo de ciencia', 'Crecen los pagos digitales', 'Festival de cine en Morelia', 'Científicos estudian al ajolote', 'IA llega a hospitales públicos', 'Maratón de la CDMX rompe récord'];
+const POSTS = Array.from({ length: 30 }, (_, i) => ({ id: i + 1, userId: (i % 3) + 1, title: HEAD[i % 15] + (i >= 15 ? ' (análisis)' : ''), body: 'Este es el contenido completo de la noticia. En la API real (JSONPlaceholder) el texto viene en latín de ejemplo; aquí lo simulamos en español para que sea más fácil de leer.' }));
+const PAGE = 10;
+const apiList = (userId, page) => POSTS.filter(p => !userId || p.userId === userId).slice((page - 1) * PAGE, page * PAGE).map(p => ({ ...p }));
+const S = { cache: new Map(), active: new Set(), prev: new Set(), ui: {}, favs: new Set(), creating: false, raw: null, rawN: 0, step: 0, timers: [], extra: {} };
+const clone = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
+const fmt = k => JSON.stringify(k).replace(/"/g, "'");
+const later = (fn, ms) => { const t = setTimeout(fn, ms); S.timers.push(t); };
+const lat = () => 650 + Math.random() * 350;
+function log(cls, msg) {
+  const d = document.createElement('div'); d.className = cls;
+  d.textContent = `${new Date().toLocaleTimeString().slice(0, 8)} ${msg}`;
+  $('#log').prepend(d); while ($('#log').children.length > 80) $('#log').lastChild.remove();
+}
+const isStale = e => e.status === 'success' && Date.now() - e.updatedAt >= e.staleTime;
+function simReset(stepChange) {
+  S.timers.forEach(clearTimeout); S.timers = [];
+  S.cache.clear(); S.active = new Set(); S.prev = new Set();
+  S.ui = { userId: undefined, openPostId: undefined, toast: null, draft: '' };
+  S.creating = false; S.raw = null; S.rawN = 0; S.step = STEPS[cur].sim;
+  if (stepChange) { $('#log').innerHTML = ''; log('', `— Paso ${cur}: ${STEPS[cur].title} —`); cssOn = true; $('#cssToggle').textContent = '🎨 Estilos: ON'; }
+  $('#dtPanel').style.display = S.step >= 3 ? '' : 'none';
+  $('#failWrap').style.display = S.step >= 10 ? '' : 'none';
+  $('#cssToggle').style.display = S.step >= 2 ? '' : 'none';
+  $('#failDel').checked = false;
+  render();
+}
+function run(e, why) {
+  if (e.fetching) { log('tq', `↪ ${fmt(e.key)} ya se está pidiendo → se comparte (dedupe)`); return; }
+  e.fetching = true; log('net', `AXIOS GET ${e.url(e)}  (${why})`);
+  later(() => {
+    e.data = e.fn(e); e.status = 'success'; e.updatedAt = Date.now(); e.fetching = false;
+    log('ok', `✓ ${fmt(e.key)} guardada en caché → fresh`); render();
+  }, lat());
+}
+function useQ(key, fn, url, o = {}) {
+  const k = JSON.stringify(key); let e = S.cache.get(k);
+  if (!e) { e = { key, k, status: 'pending', data: undefined, fetching: false, updatedAt: 0, staleTime: o.staleTime ?? 30000, fn, url, infinite: !!o.infinite }; S.cache.set(k, e); }
+  S.active.add(k);
+  if (o.enabled === false) return { ...e, idle: true };
+  if (e.status === 'pending' && !e.fetching) queueMicrotask(() => run(e, 'no hay datos'));
+  else if (e.status === 'success' && !S.prev.has(k) && !e.fetching) {
+    if (isStale(e)) queueMicrotask(() => { log('tq', `${fmt(key)} stale → muestra caché y recarga`); run(e, 'refetchOnMount'); render(); });
+    else queueMicrotask(() => log('tq', `⚡ cache hit ${fmt(key)} (fresh) → 0 peticiones`));
+  }
+  return e;
+}
+function prefetch(id) {
+  const key = ['posts', 'detail', id], k = JSON.stringify(key);
+  if (S.cache.has(k)) return;
+  const e = { key, k, status: 'pending', data: undefined, fetching: false, updatedAt: 0, staleTime: 30000, fn: () => clone(POSTS.find(p => p.id === id) || S.extra[id]), url: () => `/posts/${id}` };
+  S.cache.set(k, e); log('tq', `prefetchQuery(${fmt(key)})`); run(e, 'prefetch al pasar el mouse');
+}
+const listKey = () => S.step <= 5 ? ['posts'] : ['posts', 'list', S.ui.userId ? { userId: S.ui.userId } : {}];
+function listQuery() {
+  const uid = S.step >= 7 ? S.ui.userId : undefined;
+  const q = uid ? `userId=${uid}&` : '';
+  if (S.step >= 11) return useQ(listKey(), e => { const n = e.data?.pages.length || 1, pages = [], params = []; for (let p = 1; p <= n; p++) { pages.push(apiList(uid, p)); params.push(p); } return { pages, pageParams: params }; }, e => `/posts?${q}_page=1&_limit=10${e.data?.pages.length > 1 ? ` (+${e.data.pages.length - 1} pág.)` : ''}`, { infinite: true });
+  return useQ(listKey(), () => apiList(uid, 1), () => `/posts?${q}_page=1&_limit=10`);
+}
+const listItems = e => !e.data ? [] : e.infinite ? e.data.pages.flat() : e.data;
+function forEachList(fn) { S.cache.forEach(e => { if (e.key[0] === 'posts' && (e.key[1] === 'list' || e.key.length === 1) && e.data) fn(e); }); }
+function removeFromLists(id) { forEachList(e => { e.data = e.infinite ? { ...e.data, pages: e.data.pages.map(p => p.filter(x => x.id !== id)) } : e.data.filter(x => x.id !== id); }); }
+function prependToLists(post) {
+  [JSON.stringify(['posts', 'list', {}]), JSON.stringify(['posts', 'list', { userId: post.userId }])].forEach(k => {
+    const e = S.cache.get(k); if (!e || !e.data) return;
+    e.data = e.infinite ? { ...e.data, pages: [[post, ...e.data.pages[0]], ...e.data.pages.slice(1)] } : [post, ...e.data];
+  });
+}
+
+/* ---- markup idéntico al de los componentes del proyecto ---- */
+const SHELL_HEAD = '<header class="app-header"><h1 class="app-title">📰 MiniNews</h1><p class="app-subtitle">Noticias con TanStack Query + Axios + Zustand</p></header>';
+const skeleton = (n = 4) => `<div class="post-list" aria-busy="true">${'<div class="skeleton"></div>'.repeat(n)}</div>`;
+const card = p => `<li class="post-card" data-a="${S.step >= 8 ? 'open' : ''}" data-id="${p.id}"><div class="post-card__body"><h3 class="post-card__title">${esc(p.title)}</h3><span class="post-card__meta">Noticia #${p.id} · Autor ${p.userId}</span></div>${S.step >= 12 ? `<button class="icon-btn" aria-label="Favorito" data-a="fav" data-id="${p.id}">${S.favs.has(p.id) ? '⭐' : '☆'}</button>` : ''}${S.step >= 10 ? `<button class="icon-btn" aria-label="Borrar" data-a="del" data-id="${p.id}">🗑️</button>` : ''}</li>`;
+function styleGuide() {
+  return `${SHELL_HEAD}<p class="status">🎨 Muestra de estilos (los usarán los próximos pasos)</p>
+  <nav class="chips"><button class="chip" aria-pressed="true">Todos</button><button class="chip">Ana</button><button class="chip">Beto</button></nav>
+  <form class="create-form" onsubmit="return false"><input class="input" placeholder="Escribe el título de una noticia…"><button class="btn btn-primary">Publicar</button></form>
+  <p class="status"><span class="spinner"></span> Actualizando…</p>
+  <ul class="post-list">${POSTS.slice(0, 2).map(p => `<li class="post-card"><div class="post-card__body"><h3 class="post-card__title">${p.title}</h3><span class="post-card__meta">Noticia #${p.id} · Autor ${p.userId}</span></div><button class="icon-btn">☆</button><button class="icon-btn">🗑️</button></li>`).join('')}</ul>
+  <p class="status" style="margin-top:14px">Cargando (skeleton):</p>${skeleton(2)}
+  <p class="status" style="margin-top:14px">Error:</p><div class="error-box"><span>😕 Network Error</span><button class="btn btn-ghost">Reintentar</button></div>
+  <button class="btn btn-ghost load-more">Cargar más</button>
+  <div class="toast" style="position:relative;left:auto;bottom:auto;transform:none;margin-top:14px;display:inline-block">🔔 Así se ve un aviso (toast)</div>`;
+}
+function render() {
+  S.active = new Set();
+  const st = S.step; let h = '';
+  if (st <= 1) h = `<main><h1>📰 MiniNews</h1><p>Proyecto guiado: TanStack Query + Axios + Zustand</p></main>`;
+  else if (st === 2) h = `<div class="page"><main class="app">${styleGuide()}</main></div>`;
+  else if (st === 3) {
+    let r = '';
+    if (S.raw === 'loading') r = '<p class="status"><span class="spinner"></span> Esperando respuesta…</p>';
+    else if (S.raw) r = `<p class="status">✅ Llegaron ${S.raw.length} noticias… pero nadie las guarda. Peticiones hechas: <b>${S.rawN}</b></p>`;
+    h = `<div class="page"><main class="app">${SHELL_HEAD}<p class="status">🧪 Botón de prueba (solo en esta simulación):</p><button class="btn btn-primary" data-a="raw">Llamar postsApi.list()</button>${r}</main></div>`;
+  }
+  else if (st === 4) h = `<div class="page"><main class="app">${SHELL_HEAD}<div class="error-box" style="background:#ecfdf5;border-color:#a7f3d0;color:#047857"><span>✅ QueryClientProvider conectado. La caché existe pero está vacía.</span></div></main></div>`;
+  else {
+    let inner = '';
+    if (st >= 8 && S.ui.openPostId) inner = detailHTML();
+    else {
+      if (st >= 7) {
+        const u = useQ(['users'], () => clone(AUTH), () => '/users', { staleTime: Infinity });
+        inner += `<nav class="chips"><button class="chip" aria-pressed="${!S.ui.userId}" data-a="filter" data-v="">Todos</button>${(u.data || []).map(a => `<button class="chip" aria-pressed="${S.ui.userId === a.id}" data-a="filter" data-v="${a.id}">${a.name}</button>`).join('')}</nav>`;
+      }
+      if (st >= 9) inner += `<form class="create-form" data-a="create"><input class="input" id="draft" placeholder="Escribe el título de una noticia…" value="${esc(S.ui.draft)}"><button class="btn btn-primary" ${S.creating ? 'disabled' : ''}>${S.creating ? 'Publicando…' : 'Publicar'}</button></form>`;
+      inner += listHTML();
+    }
+    h = `<div class="page"><main class="app">${SHELL_HEAD}${inner}</main>${S.ui.toast ? `<div role="alert" class="toast">${esc(S.ui.toast)}</div>` : ''}</div>`;
+  }
+  root.innerHTML = `<style>${PREVIEW_BASE}${st >= 2 && cssOn ? PROJECT_CSS + PREVIEW_FIX : ''}</style>${h}`;
+  S.prev = S.active;
+  const d = root.getElementById('draft'); if (d) d.oninput = ev => S.ui.draft = ev.target.value;
+  renderDevtools();
+}
+function listHTML() {
+  const q = listQuery(), st = S.step;
+  if (q.status === 'pending') return skeleton();
+  const items = listItems(q);
+  let h = `<section><p class="status">${q.fetching && !q.fetchingNext ? '<span class="spinner"></span> Actualizando…' : ''}</p><ul class="post-list">${items.map(card).join('')}</ul>`;
+  if (!items.length) h += '<p class="status">No hay noticias.</p>';
+  if (st >= 11) {
+    const last = q.data.pages.at(-1);
+    if (last.length >= PAGE) h += `<button class="btn btn-ghost load-more" data-a="more" ${q.fetchingNext ? 'disabled' : ''}>${q.fetchingNext ? 'Cargando…' : 'Cargar más'}</button>`;
+  }
+  return h + '</section>';
+}
+function detailHTML() {
+  const id = S.ui.openPostId;
+  const post = useQ(['posts', 'detail', id], () => clone(POSTS.find(p => p.id === id) || S.extra[id]), () => `/posts/${id}`);
+  const com = useQ(['posts', 'detail', id, 'comments'], () => ['¡Excelente noticia, gracias por compartir!', '¿Alguien sabe cuándo empieza?', 'Muy bien explicado 👏'].map((b, i) => ({ id: i, body: b })), () => `/posts/${id}/comments`, { enabled: post.status === 'success' });
+  let h = '<article class="detail"><button class="btn btn-ghost" data-a="back">← Volver</button>';
+  if (post.status === 'pending') return h + skeleton(2) + '</article>';
+  if (!post.data) return h + '<div class="error-box" style="margin-top:14px"><span>😕 Request failed with status code 404</span></div></article>';
+  h += `<h2 class="detail__title">${esc(post.data.title)}</h2><p class="detail__body">${esc(post.data.body)}</p><h3 class="detail__subtitle">💬 Comentarios</h3>`;
+  h += com.idle || com.status === 'pending' ? skeleton(2) : com.data.map(c => `<blockquote class="comment">${esc(c.body)}</blockquote>`).join('');
+  return h + '</article>';
+}
+
+/* ---- eventos dentro de la vista previa ---- */
+root.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-a]'); if (!t || !t.dataset.a) return;
+  const a = t.dataset.a, id = +t.dataset.id;
+  if (a === 'raw') { S.raw = 'loading'; S.rawN++; render(); log('net', `AXIOS GET /posts?_page=1&_limit=10  (petición #${S.rawN}, sin caché)`); later(() => { S.raw = apiList(undefined, 1); log('ok', '✓ Respuesta recibida… y nadie la guarda'); render(); }, lat()); }
+  if (a === 'filter') { const v = t.dataset.v ? +t.dataset.v : undefined; if (v === S.ui.userId) return; S.ui.userId = v; log('zs', `ZUSTAND selectUser(${v ?? 'undefined'}) → cambia la queryKey`); render(); }
+  if (a === 'open') { S.ui.openPostId = id; log('zs', `ZUSTAND openPost(${id})`); render(); }
+  if (a === 'back') { S.ui.openPostId = undefined; log('zs', 'ZUSTAND openPost(undefined)'); render(); }
+  if (a === 'fav') { ev.stopPropagation(); S.favs.has(id) ? S.favs.delete(id) : S.favs.add(id); log('zs', `ZUSTAND toggle(${id}) → persist en localStorage (sin red)`); render(); }
+  if (a === 'del') { ev.stopPropagation(); doDelete(id); }
+  if (a === 'more') doMore();
+});
+root.addEventListener('mouseover', ev => {
+  if (S.step < 8) return; const li = ev.target.closest('li[data-id]'); if (!li || li._pf) return;
+  li._pf = 1; prefetch(+li.dataset.id);
+});
+root.addEventListener('submit', ev => {
+  ev.preventDefault(); if (S.step < 9) return;
+  const title = S.ui.draft.trim(); if (!title || S.creating) return;
+  S.creating = true; log('tq', `create.mutate({ title: '${title}' }) → isPending: true`); render();
+  log('net', 'AXIOS POST /posts');
+  later(() => {
+    const post = { id: 1000 + Math.floor(Math.random() * 9000), userId: S.ui.userId || 1, title, body: 'Publicada desde MiniNews.' };
+    S.extra[post.id] = post;
+    log('ok', '✓ 201 Created (JSONPlaceholder responde id 101 → usamos un id local)');
+    prependToLists(post); log('tq', `onSuccess → prependPost → setQueryData en 'Todos' y en el autor ${post.userId}`);
+    S.creating = false; S.ui.draft = ''; render();
+  }, lat());
+});
+function doDelete(id) {
+  const snapshot = []; forEachList(e => snapshot.push([e.k, clone(e.data)]));
+  log('tq', `onMutate → cancelQueries + getQueriesData (foto de ${snapshot.length} lista${snapshot.length === 1 ? '' : 's'})`);
+  removeFromLists(id); log('tq', `onMutate → removePost(${id}) ⚡ desaparece al instante`); render();
+  log('net', `AXIOS DELETE /posts/${id}`);
+  later(() => {
+    if ($('#failDel').checked) {
+      log('er', '✗ 500 Internal Server Error');
+      snapshot.forEach(([k, d]) => { const e = S.cache.get(k); if (e) e.data = d; });
+      log('er', 'onError → rollback: restaura la foto en cada lista');
+      if (S.step >= 12) { S.ui.toast = 'Error: Request failed with status code 500'; log('zs', 'MutationCache.onError → useUiStore.getState().showToast()'); later(() => { S.ui.toast = null; render(); }, 3000); }
+      render();
+    } else log('ok', `✓ 200 OK, noticia ${id} borrada`);
+  }, lat());
+}
+function doMore() {
+  const e = S.cache.get(JSON.stringify(listKey())); if (!e || e.fetchingNext) return;
+  const uid = S.ui.userId, n = e.data.pageParams.at(-1) + 1;
+  e.fetchingNext = true; e.fetching = true; render();
+  log('tq', `fetchNextPage() → pageParam = ${n}`); log('net', `AXIOS GET /posts?${uid ? 'userId=' + uid + '&' : ''}_page=${n}&_limit=10`);
+  later(() => { e.data.pages.push(apiList(uid, n)); e.data.pageParams.push(n); e.fetchingNext = false; e.fetching = false; log('ok', `✓ página ${n} agregada a data.pages (ahora ${e.data.pages.length})`); render(); }, lat());
+}
+
+/* ---- panel de caché ---- */
+function renderDevtools() {
+  if (S.step < 3) return;
+  const rows = [...S.cache.values()].map(e => {
+    const st = e.fetching ? 'fetching' : e.status === 'pending' ? 'pending' : !S.prev.has(e.k) ? 'inactive' : isStale(e) ? 'stale' : 'fresh';
+    const age = e.updatedAt ? Math.round((Date.now() - e.updatedAt) / 1000) + ' s' : '—';
+    const extra = e.infinite && e.data ? ` · ${e.data.pages.length} pág.` : '';
+    return `<div class="dt-row"><span class="stb ${st}">${st === 'pending' ? 'sin datos' : st}</span><span class="k" title="${esc(fmt(e.key))}">${esc(fmt(e.key))}${extra}</span><span style="color:var(--dim);font-size:.7rem;margin-left:auto">${age}</span></div>`;
+  });
+  $('#dtList').innerHTML = rows.join('') || `<p style="color:var(--dim);font-size:.82rem;margin:4px 0">${S.step === 3 ? 'Aún no hay TanStack Query: Axios no guarda nada.' : 'Caché vacía'}</p>`;
+}
+setInterval(renderDevtools, 500);
+$('#dtFocus').onclick = () => {
+  log('tq', '👁️ el usuario volvió a la app (window focus)'); let n = 0;
+  S.cache.forEach(e => { if (S.prev.has(e.k) && isStale(e) && !e.fetching) { n++; run(e, 'refetchOnWindowFocus'); } });
+  if (n) render(); else log('tq', '   nada viejo en pantalla → 0 peticiones');
+};
+$('#dtAge').onclick = () => { S.cache.forEach(e => { if (e.updatedAt) e.updatedAt -= 30000; }); log('tq', '⏩ +30 s: los datos con staleTime 30 s ahora son stale (los autores siguen fresh: Infinity)'); renderDevtools(); };
+$('#dtClear').onclick = () => { S.timers.forEach(clearTimeout); S.timers = []; S.cache.clear(); S.prev = new Set(); S.creating = false; log('tq', '🗑️ queryClient.clear()'); render(); };
+
+go(cur);
+</script>
+</body>
+</html>
